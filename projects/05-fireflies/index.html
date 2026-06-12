@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>05 — 螢火蟲</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@200;300&family=Inter:wght@200;300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: #02030a;
+    color: #e8e8f0;
+    font-family: 'Inter', sans-serif;
+    font-weight: 300;
+    overflow: hidden;
+    cursor: crosshair;
+  }
+
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  /* ── 標題 ── */
+  .title-block {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    pointer-events: none;
+    z-index: 5;
+    mix-blend-mode: screen;
+  }
+  .title-zh {
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 200;
+    font-size: clamp(60px, 10vw, 140px);
+    letter-spacing: 0.3em;
+    color: rgba(220, 240, 200, 0.85);
+    text-indent: 0.3em;
+    line-height: 1;
+  }
+  .title-en {
+    margin-top: 1.5rem;
+    font-size: 11px;
+    letter-spacing: 0.5em;
+    color: rgba(180, 220, 160, 0.4);
+    text-transform: uppercase;
+  }
+
+  /* ── 角落資訊 ── */
+  .corner {
+    position: fixed;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    color: rgba(232,232,240,0.25);
+    text-transform: uppercase;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .corner.tl { top: 24px; left: 24px; }
+  .corner.tr { top: 24px; right: 24px; }
+  .corner.br { bottom: 24px; right: 24px; text-align: right; line-height: 1.8; }
+  .corner.bl { bottom: 24px; left: 24px; }
+
+  /* ── 返回按鈕 ── */
+  .back-btn {
+    position: fixed;
+    bottom: 24px; left: 24px;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    color: rgba(232,232,240,0.4);
+    text-decoration: none;
+    text-transform: uppercase;
+    z-index: 10;
+    transition: color 0.3s;
+    pointer-events: auto;
+  }
+  .back-btn:hover { color: rgba(220, 240, 200, 0.9); }
+
+  /* ── 控制面板（簡約浮動） ── */
+  .controls {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 10;
+    min-width: 180px;
+    padding: 16px 18px;
+    background: rgba(5, 10, 5, 0.4);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(180, 220, 160, 0.1);
+    border-radius: 2px;
+  }
+  .ctrl {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ctrl-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(220, 240, 200, 0.6);
+  }
+  .ctrl-row .v { color: rgba(180, 255, 100, 0.9); }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 1px;
+    background: rgba(180, 220, 160, 0.15);
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: rgba(180, 255, 100, 0.9);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(180, 255, 100, 0.6);
+  }
+
+  /* 互動提示 */
+  .hint {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: rgba(232,232,240,0.25);
+    text-transform: uppercase;
+    z-index: 10;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<div class="title-block">
+  <h1 class="title-zh">螢火</h1>
+  <p class="title-en">Fireflies · Live Particle Field</p>
+</div>
+
+<div class="corner tl">05 · Fireflies</div>
+<div class="corner tr">2026</div>
+<div class="corner br">
+  Canvas 2D · Flow Field<br>
+  <span style="color:rgba(180,255,100,0.5)">●</span> Move mouse to interact
+</div>
+
+<div class="controls">
+  <div class="ctrl">
+    <div class="ctrl-row"><span>數量</span><span class="v" id="v-count">300</span></div>
+    <input type="range" id="s-count" min="80" max="800" value="300" step="10">
+  </div>
+  <div class="ctrl">
+    <div class="ctrl-row"><span>速度</span><span class="v" id="v-speed">0.6</span></div>
+    <input type="range" id="s-speed" min="0.1" max="2" value="0.6" step="0.05">
+  </div>
+  <div class="ctrl">
+    <div class="ctrl-row"><span>閃爍</span><span class="v" id="v-flicker">1.0</span></div>
+    <input type="range" id="s-flicker" min="0" max="2" value="1" step="0.05">
+  </div>
+  <div class="ctrl">
+    <div class="ctrl-row"><span>色相</span><span class="v" id="v-hue">75</span></div>
+    <input type="range" id="s-hue" min="0" max="360" value="75" step="1">
+  </div>
+  <div class="ctrl">
+    <div class="ctrl-row"><span>互動範圍</span><span class="v" id="v-rad">150</span></div>
+    <input type="range" id="s-rad" min="30" max="400" value="150" step="5">
+  </div>
+</div>
+
+<a href="../../index.html" class="back-btn">← 返回</a>
+<div class="hint">move · 吸引   |   click · 散開</div>
+
+<script>
+// ── Setup ───────────────────────────────────────────────
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  canvas.width = window.innerWidth * window.devicePixelRatio;
+  canvas.height = window.innerHeight * window.devicePixelRatio;
+  canvas.style.width = window.innerWidth + 'px';
+  canvas.style.height = window.innerHeight + 'px';
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+}
+window.addEventListener('resize', () => { resize(); buildFireflies(); });
+
+// ── Config ──────────────────────────────────────────────
+const cfg = {
+  count: 300,
+  speed: 0.6,
+  flicker: 1.0,
+  hue: 75,
+  radius: 150,
+};
+
+// ── Mouse ───────────────────────────────────────────────
+const mouse = { x: -9999, y: -9999, repel: 0 };
+canvas.addEventListener('mousemove', (e) => {
+  mouse.x = e.clientX;
+  mouse.y = e.clientY;
+});
+canvas.addEventListener('mouseleave', () => { mouse.x = -9999; mouse.y = -9999; });
+canvas.addEventListener('click', (e) => {
+  mouse.repel = 1.0;
+});
+
+// ── Firefly Class ───────────────────────────────────────
+class Firefly {
+  constructor() { this.reset(true); }
+  reset(initial = false) {
+    this.x = Math.random() * window.innerWidth;
+    this.y = Math.random() * window.innerHeight;
+    this.vx = (Math.random() - 0.5) * 0.4;
+    this.vy = (Math.random() - 0.5) * 0.4;
+    this.baseSize = 0.8 + Math.random() * 2.4;
+    this.size = this.baseSize;
+    this.phase = Math.random() * Math.PI * 2;
+    this.freq = 0.5 + Math.random() * 2.0;
+    this.life = initial ? Math.random() : 1.0;
+    this.maxLife = 8 + Math.random() * 14;
+    this.age = initial ? Math.random() * this.maxLife : 0;
+    this.noiseSeed = Math.random() * 1000;
+  }
+
+  update(t, dt) {
+    this.age += dt;
+
+    // Perlin-ish flow field
+    const angle = (
+      Math.sin(this.x * 0.003 + this.noiseSeed + t * 0.2) +
+      Math.cos(this.y * 0.003 + this.noiseSeed * 1.3 + t * 0.15)
+    ) * Math.PI;
+    const fx = Math.cos(angle) * 0.04 * cfg.speed;
+    const fy = Math.sin(angle) * 0.04 * cfg.speed;
+
+    this.vx += fx;
+    this.vy += fy - 0.005 * cfg.speed; // slight upward drift
+
+    // Mouse interaction
+    const dx = this.x - mouse.x;
+    const dy = this.y - mouse.y;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    if (dist < cfg.radius) {
+      const f = (1 - dist / cfg.radius);
+      if (mouse.repel > 0.01) {
+        // explode away
+        this.vx += (dx / dist) * f * 4;
+        this.vy += (dy / dist) * f * 4;
+      } else {
+        // attract gently
+        this.vx -= (dx / dist) * f * 0.3;
+        this.vy -= (dy / dist) * f * 0.3;
+      }
+    }
+
+    // Damping + speed limit
+    this.vx *= 0.96;
+    this.vy *= 0.96;
+    const sp = Math.sqrt(this.vx*this.vx + this.vy*this.vy);
+    const maxSp = 2.5 * cfg.speed;
+    if (sp > maxSp) {
+      this.vx = (this.vx / sp) * maxSp;
+      this.vy = (this.vy / sp) * maxSp;
+    }
+
+    this.x += this.vx;
+    this.y += this.vy;
+
+    // Wrap edges
+    const m = 30;
+    if (this.x < -m) this.x = window.innerWidth + m;
+    if (this.x > window.innerWidth + m) this.x = -m;
+    if (this.y < -m) this.y = window.innerHeight + m;
+    if (this.y > window.innerHeight + m) this.y = -m;
+
+    // Flicker (multi-frequency)
+    const f1 = Math.sin(t * this.freq + this.phase);
+    const f2 = Math.sin(t * this.freq * 2.7 + this.phase * 1.3) * 0.5;
+    this.glow = Math.max(0, (f1 + f2 + 1) * 0.5);
+    this.glow = Math.pow(this.glow, 1.5 + cfg.flicker);
+
+    if (this.age > this.maxLife) this.reset();
+  }
+
+  draw() {
+    const alpha = this.glow;
+    if (alpha < 0.02) return;
+    const size = this.baseSize * (0.5 + this.glow * 1.5);
+
+    // outer glow
+    const grad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, size * 14);
+    grad.addColorStop(0,    `hsla(${cfg.hue}, 100%, 75%, ${alpha * 0.7})`);
+    grad.addColorStop(0.25, `hsla(${cfg.hue}, 90%, 60%, ${alpha * 0.18})`);
+    grad.addColorStop(1,    `hsla(${cfg.hue}, 80%, 50%, 0)`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(this.x - size*14, this.y - size*14, size*28, size*28);
+
+    // core
+    ctx.fillStyle = `hsla(${cfg.hue}, 100%, 95%, ${alpha})`;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// ── Build ───────────────────────────────────────────────
+let fireflies = [];
+function buildFireflies() {
+  fireflies = [];
+  for (let i = 0; i < cfg.count; i++) fireflies.push(new Firefly());
+}
+
+// ── Loop ────────────────────────────────────────────────
+let lastT = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const t = now * 0.001;
+  const dt = Math.min((now - lastT) * 0.001, 0.05);
+  lastT = now;
+
+  // trails: low-alpha background
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = 'rgba(2, 3, 10, 0.18)';
+  ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+  // additive blending for glow
+  ctx.globalCompositeOperation = 'lighter';
+  for (const f of fireflies) {
+    f.update(t, dt);
+    f.draw();
+  }
+
+  // decay repel pulse
+  mouse.repel *= 0.92;
+}
+
+// ── Controls ────────────────────────────────────────────
+function bindSlider(id, key, valId, rebuild = false) {
+  const sl = document.getElementById(id);
+  sl.addEventListener('input', () => {
+    cfg[key] = parseFloat(sl.value);
+    document.getElementById(valId).textContent = sl.value;
+    if (rebuild) buildFireflies();
+  });
+}
+bindSlider('s-count',   'count',   'v-count', true);
+bindSlider('s-speed',   'speed',   'v-speed');
+bindSlider('s-flicker', 'flicker', 'v-flicker');
+bindSlider('s-hue',     'hue',     'v-hue');
+bindSlider('s-rad',     'radius',  'v-rad');
+
+// ── Init ────────────────────────────────────────────────
+resize();
+buildFireflies();
+loop(performance.now());
+</script>
+
+</body>
+</html>

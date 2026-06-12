@@ -1,0 +1,124 @@
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body { background: #080808; overflow-x: hidden; }
+
+#canvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  z-index: 0;
+}
+
+.scroll-container {
+  position: relative;
+  height: 1200vh;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* ── 開場 ── */
+.opening {
+  position: fixed;
+  bottom: 12vh; left: 50%;
+  transform: translateX(-50%);
+  display: flex; flex-direction: column;
+  align-items: center; gap: 1.4rem;
+  z-index: 20; pointer-events: none;
+  text-align: center;
+}
+
+.mission-tag {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.6rem; letter-spacing: 0.55em;
+  color: rgba(255, 160, 60, 0.5);
+}
+
+.countdown {
+  font-family: 'Inter', sans-serif;
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-weight: 200; letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.9);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.3s;
+}
+
+.scroll-cue {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 0.7rem;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.6rem; letter-spacing: 0.38em;
+  color: rgba(255, 255, 255, 0.28);
+  animation: cuePulse 2.2s ease-in-out infinite;
+}
+
+.cue-line {
+  display: block; width: 1px; height: 36px;
+  background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.28));
+}
+
+@keyframes cuePulse {
+  0%, 100% { opacity: 0.4; }
+  50%       { opacity: 1;   }
+}
+
+/* ── 大氣層提示 ── */
+.atmo-hint {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: 'Noto Serif TC', serif;
+  font-size: clamp(1rem, 2.5vw, 1.5rem);
+  font-weight: 200; letter-spacing: 0.4em;
+  color: rgba(120, 180, 255, 0.7);
+  z-index: 20; pointer-events: none;
+  opacity: 0;
+  text-shadow: 0 0 40px rgba(100,160,255,0.8);
+}
+
+/* ── 太空結尾 ── */
+.space-text {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  z-index: 20; pointer-events: none; opacity: 0;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 1.6rem;
+  width: min(600px, 88vw);
+}
+
+.space-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.6rem; letter-spacing: 0.5em;
+  color: rgba(120, 180, 255, 0.45);
+  display: block;
+}
+
+.space-main {
+  font-family: 'Noto Serif TC', serif;
+  font-size: clamp(1.6rem, 4vw, 2.8rem);
+  font-weight: 200; letter-spacing: 0.3em;
+  color: rgba(255, 255, 255, 0.9);
+  line-height: 1.6;
+  text-shadow: 0 0 50px rgba(100,150,255,0.5);
+}
+
+.space-sub {
+  font-family: 'Noto Serif TC', serif;
+  font-size: clamp(0.75rem, 1.5vw, 0.95rem);
+  font-weight: 200; letter-spacing: 0.2em;
+  color: rgba(180, 210, 255, 0.38);
+  line-height: 2;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  padding-top: 1.2rem;
+  width: 100%;
+}
+
+/* ── 返回 ── */
+.back-btn {
+  position: fixed; top: 2rem; left: 2.5rem;
+  color: rgba(255,255,255,0.35); text-decoration: none;
+  font-family: 'Inter', sans-serif; font-size: 0.75rem;
+  letter-spacing: 0.2em; z-index: 100; transition: color 0.3s;
+}
+.back-btn:hover { color: rgba(255,255,255,0.8); }

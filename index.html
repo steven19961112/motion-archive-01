@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>動態練習</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400&family=Noto+Serif+TC:wght@300&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header>
+    <span class="site-label">動態練習</span>
+    <span class="site-year">2026</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>MOTION<br>ARCHIVE</h1>
+      <p class="hero-sub">Three.js · WebGL · GLSL · Shader</p>
+    </section>
+
+    <section class="projects">
+      <a href="./projects/01-mountain/index.html" class="card">
+        <div class="card-bg" style="--c1: #060b1a; --c2: #0d2040;"></div>
+        <div class="card-visual">
+          <svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="g1" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stop-color="#0d2040"/>
+                <stop offset="100%" stop-color="#afc0d8"/>
+              </linearGradient>
+            </defs>
+            <polygon points="100,10 160,100 40,100" fill="url(#g1)" opacity="0.7"/>
+            <polygon points="55,40 100,100 10,100" fill="url(#g1)" opacity="0.5"/>
+            <polygon points="150,30 200,100 100,100" fill="url(#g1)" opacity="0.4"/>
+          </svg>
+        </div>
+        <div class="card-content">
+          <span class="card-num">01</span>
+          <h2 class="card-name">山脈飛越</h2>
+          <p class="card-desc">WebGL · GLSL Shader · Scroll Camera</p>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+<a href="./projects/03-rocket/index.html" class="card">
+        <div class="card-bg" style="--c1: #0a0605; --c2: #1a0e04;"></div>
+        <div class="card-visual">
+          <svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="fire" cx="50%" cy="100%" r="60%">
+                <stop offset="0%"   stop-color="#fff7e0" stop-opacity="0.9"/>
+                <stop offset="35%"  stop-color="#ff8c00" stop-opacity="0.7"/>
+                <stop offset="100%" stop-color="#ff2200" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <!-- exhaust glow -->
+            <ellipse cx="100" cy="92" rx="18" ry="24" fill="url(#fire)"/>
+            <!-- rocket body -->
+            <rect x="93" y="30" width="14" height="55" rx="2" fill="rgba(220,225,235,0.85)"/>
+            <!-- nose cone -->
+            <polygon points="100,8 93,32 107,32" fill="rgba(200,210,230,0.9)"/>
+            <!-- fins -->
+            <polygon points="93,72 84,90 93,82" fill="rgba(180,190,210,0.7)"/>
+            <polygon points="107,72 116,90 107,82" fill="rgba(180,190,210,0.7)"/>
+            <!-- window -->
+            <circle cx="100" cy="46" r="3.5" fill="rgba(100,180,255,0.6)"/>
+          </svg>
+        </div>
+        <div class="card-content">
+          <span class="card-num">03</span>
+          <h2 class="card-name">火箭升空</h2>
+          <p class="card-desc">WebGL · Scroll Camera · Particle Engine</p>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+      <a href="./projects/04-particle-field/index.html" class="card">
+        <div class="card-bg" style="--c1: #050508; --c2: #0d1200;"></div>
+        <div class="card-visual">
+          <svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="pg" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#c8ff00" stop-opacity="0.8"/>
+                <stop offset="100%" stop-color="#c8ff00" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <!-- scattered particles forming rough human silhouette shape -->
+            <circle cx="100" cy="18" r="6" fill="none" stroke="rgba(200,255,0,0.5)" stroke-width="0.8"/>
+            <circle cx="100" cy="32" r="1.2" fill="#c8ff00" opacity="0.9"/>
+            <circle cx="92"  cy="38" r="0.8" fill="#c8ff00" opacity="0.7"/>
+            <circle cx="108" cy="38" r="0.8" fill="#c8ff00" opacity="0.7"/>
+            <circle cx="88"  cy="46" r="1.0" fill="#c8ff00" opacity="0.6"/>
+            <circle cx="112" cy="46" r="1.0" fill="#c8ff00" opacity="0.6"/>
+            <circle cx="96"  cy="55" r="0.9" fill="#c8ff00" opacity="0.8"/>
+            <circle cx="104" cy="55" r="0.9" fill="#c8ff00" opacity="0.8"/>
+            <circle cx="100" cy="62" r="1.1" fill="#c8ff00" opacity="0.9"/>
+            <circle cx="94"  cy="70" r="0.8" fill="#c8ff00" opacity="0.6"/>
+            <circle cx="106" cy="70" r="0.8" fill="#c8ff00" opacity="0.6"/>
+            <circle cx="90"  cy="80" r="1.0" fill="#c8ff00" opacity="0.5"/>
+            <circle cx="110" cy="80" r="1.0" fill="#c8ff00" opacity="0.5"/>
+            <!-- scattered escaped particles -->
+            <circle cx="70"  cy="30" r="0.6" fill="#c8ff00" opacity="0.3"/>
+            <circle cx="130" cy="25" r="0.5" fill="#c8ff00" opacity="0.25"/>
+            <circle cx="65"  cy="60" r="0.7" fill="#c8ff00" opacity="0.2"/>
+            <circle cx="140" cy="55" r="0.6" fill="#c8ff00" opacity="0.2"/>
+            <circle cx="75"  cy="90" r="0.5" fill="#c8ff00" opacity="0.15"/>
+            <circle cx="125" cy="85" r="0.6" fill="#c8ff00" opacity="0.15"/>
+            <circle cx="55"  cy="45" r="0.4" fill="#ff3cac" opacity="0.4"/>
+            <circle cx="148" cy="70" r="0.4" fill="#ff3cac" opacity="0.35"/>
+            <ellipse cx="100" cy="55" rx="40" ry="45" fill="url(#pg)" opacity="0.06"/>
+          </svg>
+        </div>
+        <div class="card-content">
+          <span class="card-num">04</span>
+          <h2 class="card-name">粒子場域</h2>
+          <p class="card-desc">Canvas · Particle Displacement · Image Upload</p>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+      <a href="./projects/05-fireflies/index.html" class="card">
+        <div class="card-bg" style="--c1: #02050a; --c2: #0a1505;"></div>
+        <div class="card-visual">
+          <svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="ff" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#d4ff80" stop-opacity="1"/>
+                <stop offset="40%" stop-color="#a8e040" stop-opacity="0.4"/>
+                <stop offset="100%" stop-color="#a8e040" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <circle cx="40"  cy="35" r="14" fill="url(#ff)"/>
+            <circle cx="100" cy="60" r="20" fill="url(#ff)" opacity="0.9"/>
+            <circle cx="160" cy="40" r="12" fill="url(#ff)" opacity="0.7"/>
+            <circle cx="70"  cy="85" r="10" fill="url(#ff)" opacity="0.6"/>
+            <circle cx="140" cy="90" r="16" fill="url(#ff)" opacity="0.8"/>
+            <circle cx="180" cy="75" r="8"  fill="url(#ff)" opacity="0.5"/>
+            <circle cx="25"  cy="70" r="9"  fill="url(#ff)" opacity="0.55"/>
+            <circle cx="115" cy="25" r="11" fill="url(#ff)" opacity="0.6"/>
+            <!-- bright cores -->
+            <circle cx="40"  cy="35" r="1.5" fill="#fff"/>
+            <circle cx="100" cy="60" r="2"   fill="#fff"/>
+            <circle cx="160" cy="40" r="1.2" fill="#fff"/>
+            <circle cx="140" cy="90" r="1.8" fill="#fff"/>
+            <circle cx="70"  cy="85" r="1"   fill="#fff"/>
+            <circle cx="115" cy="25" r="1.2" fill="#fff"/>
+          </svg>
+        </div>
+        <div class="card-content">
+          <span class="card-num">05</span>
+          <h2 class="card-name">螢火</h2>
+          <p class="card-desc">Canvas · Flow Field · Live Particles</p>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+      <a href="./projects/06-bats/index.html" class="card">
+        <div class="card-bg" style="--c1: #06070d; --c2: #14101e;"></div>
+        <div class="card-visual">
+          <svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="moonG" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f8f0d8" stop-opacity="1"/>
+                <stop offset="60%" stop-color="#b8a880" stop-opacity="0.8"/>
+                <stop offset="100%" stop-color="#6a5f48" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <!-- moon -->
+            <circle cx="150" cy="40" r="22" fill="url(#moonG)"/>
+            <!-- bats (simple silhouettes) -->
+            <g fill="#080610">
+              <path d="M 50 60 q -8 -4 -14 -1 q 4 -3 7 -2 q 1 -3 3 -3 q 2 0 3 3 q 3 -1 7 2 q -6 -3 -14 1 z" transform="scale(1.5) translate(0,-20)"/>
+              <path d="M 100 80 q -6 -3 -10 -1 q 3 -2 5 -1 q 1 -2 2 -2 q 1 0 2 2 q 2 -1 5 1 q -4 -2 -10 1 z" transform="scale(1.8) translate(-15,-10)"/>
+              <path d="M 60 35 q -5 -2 -9 0 q 2 -2 4 -1 q 1 -2 2 -2 q 1 0 2 2 q 2 -1 4 1 q -4 -2 -9 0 z" transform="scale(1.2)"/>
+              <path d="M 30 90 q -7 -3 -12 0 q 3 -2 6 -1 q 1 -2 2 -2 q 1 0 2 2 q 3 -1 6 1 q -5 -3 -12 0 z" transform="scale(1.6) translate(0,-30)"/>
+              <path d="M 175 95 q -5 -2 -9 0 q 2 -2 4 -1 q 1 -2 2 -2 q 1 0 2 2 q 2 -1 4 1 q -4 -2 -9 0 z" transform="scale(1.3) translate(-30,-20)"/>
+            </g>
+            <!-- stars -->
+            <circle cx="30"  cy="25" r="0.8" fill="white" opacity="0.6"/>
+            <circle cx="80"  cy="18" r="0.6" fill="white" opacity="0.5"/>
+            <circle cx="115" cy="30" r="0.7" fill="white" opacity="0.55"/>
+            <circle cx="190" cy="65" r="0.8" fill="white" opacity="0.45"/>
+            <circle cx="15"  cy="55" r="0.5" fill="white" opacity="0.4"/>
+          </svg>
+        </div>
+        <div class="card-content">
+          <span class="card-num">06</span>
+          <h2 class="card-name">蝙蝠夜</h2>
+          <p class="card-desc">Canvas · Bat Flight · Moonlit Scene</p>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+      <a href="./projects/07-peony/index.html" class="card">
+        <div class="card-bg" style="--c1: #08020a; --c2: #1a0612;"></div>
+        <div class="card-visual">
+          <svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="peoG" cx="50%" cy="50%" r="50%">
+                <stop offset="0%"  stop-color="#fdc04a" stop-opacity="0.95"/>
+                <stop offset="35%" stop-color="#c84068" stop-opacity="0.85"/>
+                <stop offset="100%" stop-color="#3a0815" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="peoC" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffe580"/>
+                <stop offset="100%" stop-color="#c84068"/>
+              </radialGradient>
+            </defs>
+            <!-- outer petals -->
+            <g transform="translate(100,60)">
+              <ellipse cx="0" cy="-32" rx="13" ry="22" fill="#5a0a1c" opacity="0.6" transform="rotate(0)"/>
+              <ellipse cx="0" cy="-32" rx="13" ry="22" fill="#5a0a1c" opacity="0.6" transform="rotate(45)"/>
+              <ellipse cx="0" cy="-32" rx="13" ry="22" fill="#5a0a1c" opacity="0.6" transform="rotate(90)"/>
+              <ellipse cx="0" cy="-32" rx="13" ry="22" fill="#5a0a1c" opacity="0.6" transform="rotate(135)"/>
+              <ellipse cx="0" cy="-32" rx="13" ry="22" fill="#5a0a1c" opacity="0.6" transform="rotate(180)"/>
+              <ellipse cx="0" cy="-32" rx="13" ry="22" fill="#5a0a1c" opacity="0.6" transform="rotate(225)"/>
+              <ellipse cx="0" cy="-32" rx="13" ry="22" fill="#5a0a1c" opacity="0.6" transform="rotate(270)"/>
+              <ellipse cx="0" cy="-32" rx="13" ry="22" fill="#5a0a1c" opacity="0.6" transform="rotate(315)"/>
+              <!-- mid layer -->
+              <ellipse cx="0" cy="-20" rx="9" ry="15" fill="#82142c" opacity="0.85" transform="rotate(22)"/>
+              <ellipse cx="0" cy="-20" rx="9" ry="15" fill="#82142c" opacity="0.85" transform="rotate(90)"/>
+              <ellipse cx="0" cy="-20" rx="9" ry="15" fill="#82142c" opacity="0.85" transform="rotate(158)"/>
+              <ellipse cx="0" cy="-20" rx="9" ry="15" fill="#82142c" opacity="0.85" transform="rotate(225)"/>
+              <ellipse cx="0" cy="-20" rx="9" ry="15" fill="#82142c" opacity="0.85" transform="rotate(292)"/>
+              <!-- core glow -->
+              <circle r="22" fill="url(#peoG)"/>
+              <circle r="8" fill="url(#peoC)"/>
+            </g>
+          </svg>
+        </div>
+        <div class="card-content">
+          <span class="card-num">07</span>
+          <h2 class="card-name">牡丹</h2>
+          <p class="card-desc">p5.js · Procedural · Generative Art</p>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+      <a href="./projects/08-gesture-camera/index.html" class="card">
+        <div class="card-bg" style="--c1: #080808; --c2: #111a00;"></div>
+        <div class="card-visual">
+          <svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
+            <!-- hands outline -->
+            <g opacity="0.7" stroke="rgba(200,255,0,0.7)" stroke-width="1.2" fill="none">
+              <!-- left hand -->
+              <path d="M 55 75 C 55 65 50 50 50 42 C 50 38 53 36 56 38 C 56 30 54 20 57 18 C 60 16 63 18 64 24 C 65 18 64 12 67 11 C 70 10 73 13 73 20 C 74 14 74 10 77 10 C 80 10 82 14 82 22 C 84 17 85 15 88 16 C 91 17 91 22 90 30 L 88 50 L 85 58 L 82 68 L 76 78"/>
+              <path d="M 55 75 L 76 78 C 74 82 70 86 65 85 C 60 84 55 80 55 75 Z"/>
+              <!-- right hand -->
+              <path d="M 145 75 C 145 65 150 50 150 42 C 150 38 147 36 144 38 C 144 30 146 20 143 18 C 140 16 137 18 136 24 C 135 18 136 12 133 11 C 130 10 127 13 127 20 C 126 14 126 10 123 10 C 120 10 118 14 118 22 C 116 17 115 15 112 16 C 109 17 109 22 110 30 L 112 50 L 115 58 L 118 68 L 124 78"/>
+              <path d="M 145 75 L 124 78 C 126 82 130 86 135 85 C 140 84 145 80 145 75 Z"/>
+              <!-- pinch highlights -->
+              <circle cx="56" cy="38" r="3.5" fill="rgba(200,255,0,0.8)" stroke="none"/>
+              <circle cx="64" cy="24" r="3.5" fill="rgba(200,255,0,0.8)" stroke="none"/>
+              <circle cx="144" cy="38" r="3.5" fill="rgba(200,255,0,0.8)" stroke="none"/>
+              <circle cx="136" cy="24" r="3.5" fill="rgba(200,255,0,0.8)" stroke="none"/>
+              <!-- pinch line -->
+              <line x1="60" y1="31" x2="60" y2="31" stroke="rgba(200,255,0,0.5)" stroke-width="1"/>
+            </g>
+            <!-- center lens circle -->
+            <circle cx="100" cy="60" r="18" stroke="rgba(200,255,0,0.4)" stroke-width="1.2" fill="none" stroke-dasharray="4 3"/>
+            <circle cx="100" cy="60" r="6" stroke="rgba(200,255,0,0.6)" stroke-width="1" fill="rgba(200,255,0,0.08)"/>
+          </svg>
+        </div>
+        <div class="card-content">
+          <span class="card-num">08</span>
+          <h2 class="card-name">手勢相機</h2>
+          <p class="card-desc">MediaPipe · Hand Gesture · WebRTC</p>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+    </section>
+  </main>
+
+  <footer>
+    <span>Steven Chang · 動態練習</span>
+  </footer>
+</body>
+</html>

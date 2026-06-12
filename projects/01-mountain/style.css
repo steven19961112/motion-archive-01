@@ -1,0 +1,245 @@
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body { background: #050812; overflow-x: hidden; }
+
+#canvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  z-index: 0;
+}
+
+.scroll-container {
+  position: relative;
+  height: 1400vh;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* ── 穿梭結尾 ── */
+.flash {
+  position: fixed; inset: 0; z-index: 12; pointer-events: none;
+  background: radial-gradient(ellipse at center,
+    rgba(255,255,255,1) 0%, rgba(220,235,255,0.95) 40%, rgba(160,200,255,0.6) 70%, transparent 100%);
+  opacity: 0;
+}
+.vignette {
+  position: fixed; inset: 0; z-index: 8; pointer-events: none;
+  background: radial-gradient(ellipse at center,
+    transparent 15%, rgba(5,8,18,0.6) 55%, rgba(5,8,18,0.97) 85%);
+  opacity: 0;
+}
+
+.end-text {
+  position: fixed; top: 22%; left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  z-index: 30; pointer-events: none; opacity: 0;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 1.4rem;
+  width: min(600px, 88vw);
+}
+
+.end-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.62rem; letter-spacing: 0.5em;
+  color: rgba(160, 200, 255, 0.55);
+  display: block;
+}
+
+.end-main {
+  font-family: 'Noto Serif TC', serif;
+  font-size: clamp(1.8rem, 5vw, 3.2rem);
+  font-weight: 200; letter-spacing: 0.45em;
+  color: rgba(255, 255, 255, 0.92);
+  line-height: 1.2;
+  text-shadow: 0 0 40px rgba(140,190,255,0.7), 0 0 80px rgba(100,160,255,0.3);
+}
+
+.end-sub {
+  font-family: 'Noto Serif TC', serif;
+  font-size: clamp(0.78rem, 1.6vw, 1rem);
+  font-weight: 200; letter-spacing: 0.22em;
+  color: rgba(200, 220, 255, 0.42);
+  line-height: 2.1;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  padding-top: 1.2rem;
+  width: 100%;
+}
+
+/* ── 抽卡區塊 ── */
+.card-section {
+  pointer-events: auto;
+  display: flex; flex-direction: column; align-items: center; gap: 1.4rem;
+  width: 100%; margin-top: 0.4rem;
+}
+
+.card-btn {
+  background: transparent;
+  border: 1px solid rgba(160, 200, 255, 0.25);
+  color: rgba(160, 200, 255, 0.55);
+  font-family: 'Noto Serif TC', serif;
+  font-size: 0.72rem; font-weight: 200;
+  letter-spacing: 0.4em;
+  padding: 0.65rem 1.8rem;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: color 0.4s, border-color 0.4s, background 0.4s;
+}
+.card-btn:hover {
+  color: rgba(200, 225, 255, 0.85);
+  border-color: rgba(160, 200, 255, 0.5);
+  background: rgba(100, 150, 255, 0.06);
+}
+
+.card-reveal {
+  min-height: 2.8rem;
+  display: flex; align-items: center; justify-content: center;
+  width: 100%;
+}
+
+.card-quote {
+  font-family: 'Noto Serif TC', serif;
+  font-size: clamp(0.82rem, 1.7vw, 1.05rem);
+  font-weight: 200; letter-spacing: 0.18em;
+  color: rgba(210, 230, 255, 0.75);
+  line-height: 2;
+  text-align: center;
+  opacity: 0; transform: translateY(8px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+  text-shadow: 0 0 30px rgba(120, 170, 255, 0.4);
+}
+.card-quote.visible {
+  opacity: 1; transform: translateY(0);
+}
+
+/* ── Opening UI ── */
+.ui-overlay {
+  position: fixed; inset: 0;
+  z-index: 10; pointer-events: none;
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+}
+
+.title-block { text-align: center; color: white; font-family: 'Inter', sans-serif; }
+
+.title-block h1 {
+  font-size: clamp(2.5rem, 8vw, 7rem);
+  font-weight: 200; letter-spacing: 0.4em; opacity: 0.85; line-height: 1;
+}
+
+.title-block p {
+  font-size: 0.7rem; letter-spacing: 0.35em; opacity: 0.35; margin-top: 1.2rem;
+}
+
+.scroll-hint {
+  position: absolute; bottom: 3rem;
+  display: flex; flex-direction: column; align-items: center; gap: 0.8rem;
+  color: rgba(255,255,255,0.3);
+  font-family: 'Inter', sans-serif; font-size: 0.6rem; letter-spacing: 0.35em;
+}
+
+.scroll-line {
+  display: block; width: 1px; height: 40px;
+  background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.3));
+  animation: scrollPulse 2s ease-in-out infinite;
+}
+
+@keyframes scrollPulse {
+  0%, 100% { opacity: 0.3; transform: scaleY(0.8); }
+  50%       { opacity: 0.8; transform: scaleY(1);   }
+}
+
+/* ── 玉山揭示 ── */
+.info-overlay {
+  position: fixed; inset: 0; z-index: 10; pointer-events: none;
+  display: flex; flex-direction: column;
+  justify-content: space-between; align-items: center;
+  padding: 11vh 0 13vh; opacity: 0;
+}
+
+.info-top { text-align: center; color: white; font-family: 'Inter', sans-serif; }
+
+.info-label {
+  display: block; font-size: 0.62rem; letter-spacing: 0.38em;
+  color: rgba(255,255,255,0.38); margin-bottom: 1.2rem;
+}
+
+.info-mountain {
+  font-size: clamp(3.5rem, 9vw, 7rem); font-weight: 200;
+  letter-spacing: 0.35em; line-height: 1; margin-bottom: 1.4rem;
+  padding-left: 0.35em;
+}
+
+.info-elev {
+  display: flex; align-items: center; justify-content: center;
+  gap: 1.2rem; font-size: 0.72rem; letter-spacing: 0.3em;
+  color: rgba(255,255,255,0.55);
+}
+
+.info-line { display: block; width: 36px; height: 1px; background: rgba(255,255,255,0.25); }
+
+.info-bottom { text-align: center; color: white; font-family: 'Inter', sans-serif; }
+
+.info-main { font-size: 1rem; font-weight: 300; letter-spacing: 0.3em; margin-bottom: 0.7rem; opacity: 0.82; }
+
+.info-sub { font-size: 0.72rem; letter-spacing: 0.18em; color: rgba(255,255,255,0.38); }
+
+/* ── 星座標籤 ── */
+.con-label {
+  position: fixed; z-index: 20; pointer-events: none;
+  transform: translate(-50%, -100%);
+  text-align: center; opacity: 0;
+}
+
+.con-name {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 1.5rem; font-weight: 200; letter-spacing: 0.2em;
+  color: rgba(255,255,255,0.92);
+  text-shadow: 0 0 24px rgba(120,160,255,0.6);
+}
+
+.con-name-en {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.6rem; letter-spacing: 0.4em;
+  color: rgba(255,255,255,0.4); margin-top: 0.35rem;
+}
+
+/* ── 天空提示 ── */
+.sky-hint {
+  position: fixed; bottom: 2.5rem; left: 50%;
+  transform: translateX(-50%);
+  color: rgba(255,255,255,0.28);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.62rem; letter-spacing: 0.22em;
+  z-index: 20; pointer-events: none; opacity: 0;
+}
+
+/* ── 音樂按鈕 ── */
+.music-btn {
+  position: fixed; bottom: 2rem; right: 2.5rem;
+  width: 48px; height: 48px; border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.3);
+  color: rgba(255,255,255,0.7);
+  cursor: pointer; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 1; transition: color 0.3s, background 0.3s, border-color 0.3s;
+}
+.music-btn svg { width: 18px; height: 18px; }
+.music-btn:hover { color: white; background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.5); }
+.music-btn.playing { color: rgba(180,210,255,1); border-color: rgba(180,210,255,0.6); background: rgba(100,150,255,0.12); }
+
+/* 斜線：預設顯示（靜音狀態），播放時隱藏 */
+.music-btn .mute-slash { display: block; }
+.music-btn.playing .mute-slash { display: none; }
+
+/* ── 返回按鈕 ── */
+.back-btn {
+  position: fixed; top: 2rem; left: 2.5rem;
+  color: rgba(255,255,255,0.4); text-decoration: none;
+  font-family: 'Inter', sans-serif; font-size: 0.75rem;
+  letter-spacing: 0.2em; z-index: 100; transition: color 0.3s;
+}
+
+.back-btn:hover { color: rgba(255,255,255,0.85); }

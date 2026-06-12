@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>03 — 火箭升空</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400&family=Noto+Serif+TC:wght@200;300&display=swap" rel="stylesheet">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.mjs"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+  <div class="scroll-container"></div>
+
+  <!-- 開場 UI -->
+  <div class="opening" id="opening">
+    <div class="mission-tag">MISSION · 啟程</div>
+    <div class="countdown" id="countdown">T − 10</div>
+    <p class="scroll-cue">
+      <span class="cue-line"></span>
+      SCROLL TO LAUNCH
+    </p>
+  </div>
+
+  <!-- 大氣層提示 -->
+  <div class="atmo-hint" id="atmoHint">突破大氣層</div>
+
+  <!-- 太空結尾 -->
+  <div class="space-text" id="spaceText">
+    <span class="space-label">ORBIT ACHIEVED · 入軌成功</span>
+    <h2 class="space-main">從地面到星空<br>只需要一個決定</h2>
+    <p class="space-sub">每一次起飛，都是對未知的信任</p>
+  </div>
+
+  <a href="../../index.html" class="back-btn">← 返回</a>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
