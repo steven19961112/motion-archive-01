@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>01 — 山脈飛越</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300&family=Noto+Serif+TC:wght@200;300&display=swap" rel="stylesheet">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.mjs"
+    }
+  }
+  </script>
+  <script type="module" crossorigin src="/motion-archive-01/assets/mountain-D0e7tZ2O.js"></script>
+  <link rel="modulepreload" crossorigin href="/motion-archive-01/assets/lenis-D_8A0MAD.js">
+  <link rel="stylesheet" crossorigin href="/motion-archive-01/assets/mountain-BiHOXawJ.css">
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+  <div class="scroll-container"></div>
+
+  <div class="ui-overlay">
+    <div class="title-block">
+      <h1>MOUNTAIN</h1>
+      <p>SCROLL TO FLY THROUGH</p>
+    </div>
+    <div class="scroll-hint">
+      <span class="scroll-line"></span>
+      <span>SCROLL</span>
+    </div>
+  </div>
+
+  <!-- 玉山揭示文字 -->
+  <div class="info-overlay">
+    <div class="info-top">
+      <span class="info-label">JADE MOUNTAIN · TAIWAN</span>
+      <h2 class="info-mountain">玉山</h2>
+      <div class="info-elev">
+        <span class="info-line"></span>
+        <span>3,952 M</span>
+        <span class="info-line"></span>
+      </div>
+    </div>
+    <div class="info-bottom">
+      <p class="info-main">東北亞最高峰</p>
+      <p class="info-sub">台灣屋脊，雲霧繚繞，千年巋然</p>
+    </div>
+  </div>
+
+  <!-- 星座標籤 -->
+  <div class="con-label" id="conLabel">
+    <div class="con-name"    id="conName"></div>
+    <div class="con-name-en" id="conNameEn"></div>
+  </div>
+
+  <!-- 天空提示 -->
+  <div class="sky-hint" id="skyHint">移動滑鼠探索 · 點擊星星連線星座</div>
+
+  <!-- 穿梭結尾：暈暗 + 北極星文字 -->
+  <div class="flash"     id="flash"></div>
+  <div class="vignette"  id="vignette"></div>
+  <div class="end-text" id="endText">
+    <span class="end-label">POLARIS · 北極星</span>
+    <h2 class="end-main">追尋心中的光</h2>
+    <p class="end-sub">每個人心中都有一顆不滅的星<br>指引你在黑暗中前行</p>
+    <div class="card-section">
+      <button class="card-btn" id="cardBtn">✦ 抽一張星光牌</button>
+      <div class="card-reveal" id="cardReveal">
+        <span class="card-quote" id="cardQuote"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 音樂開關 -->
+  <button class="music-btn" id="musicBtn" title="背景音樂">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M9 18V5l12-2v13"/>
+      <circle cx="6" cy="18" r="3"/>
+      <circle cx="18" cy="16" r="3"/>
+      <line class="mute-slash" x1="3" y1="3" x2="21" y2="21" stroke-linecap="round"/>
+    </svg>
+  </button>
+
+  <a href="../../index.html" class="back-btn">← 返回</a>
+
+</body>
+</html>

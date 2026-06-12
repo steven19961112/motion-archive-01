@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07 — 牡丹生成</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;1,300&family=JetBrains+Mono:wght@300;400&family=Noto+Serif+TC:wght@200;300&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/p5.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: #000;
+    color: #d8d4c4;
+    font-family: 'Cormorant Garamond', serif;
+    overflow: hidden;
+    cursor: crosshair;
+  }
+
+  canvas { display: block; }
+
+  /* ── 標題 ── */
+  .title-block {
+    position: fixed;
+    top: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    z-index: 10;
+    pointer-events: none;
+    mix-blend-mode: screen;
+  }
+  .title-zh {
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 200;
+    font-size: 22px;
+    letter-spacing: 0.5em;
+    text-indent: 0.5em;
+    color: rgba(220, 180, 200, 0.7);
+  }
+  .title-en {
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.5em;
+    color: rgba(180, 120, 140, 0.45);
+    text-transform: uppercase;
+  }
+
+  /* ── 角落資訊 ── */
+  .corner {
+    position: fixed;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    color: rgba(200, 150, 170, 0.4);
+    text-transform: uppercase;
+    z-index: 10;
+    pointer-events: none;
+    line-height: 1.8;
+  }
+  .corner.tl { top: 28px; left: 28px; }
+  .corner.tr { top: 28px; right: 28px; text-align: right; }
+  .corner.br { bottom: 28px; right: 28px; text-align: right; }
+
+  .back-btn {
+    position: fixed;
+    bottom: 28px; left: 28px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: rgba(220, 180, 200, 0.5);
+    text-decoration: none;
+    text-transform: uppercase;
+    z-index: 10;
+    transition: color 0.3s;
+  }
+  .back-btn:hover { color: rgba(240, 200, 220, 0.95); }
+
+  /* ── 控制面板 ── */
+  .panel {
+    position: fixed;
+    top: 50%;
+    right: 28px;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    z-index: 10;
+    min-width: 200px;
+    padding: 20px 18px;
+    background: rgba(20, 5, 12, 0.55);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(180, 80, 100, 0.15);
+    border-radius: 2px;
+  }
+  .ctrl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ctrl-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(220, 180, 200, 0.6);
+  }
+  .ctrl-label .v { color: rgba(255, 130, 160, 0.95); }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 1px;
+    background: rgba(220, 100, 130, 0.15);
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: rgba(255, 130, 160, 0.95);
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(255, 100, 140, 0.7);
+  }
+  .btn {
+    margin-top: 4px;
+    padding: 7px 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    background: transparent;
+    color: rgba(255, 180, 200, 0.85);
+    border: 1px solid rgba(255, 130, 160, 0.3);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn:hover {
+    background: rgba(255, 130, 160, 0.15);
+    border-color: rgba(255, 130, 160, 0.6);
+  }
+</style>
+</head>
+<body>
+
+<div class="title-block">
+  <h1 class="title-zh">牡丹</h1>
+  <p class="title-en">Procedural Peony · Generative Art</p>
+</div>
+
+<div class="corner tl">07 · PEONY</div>
+<div class="corner tr">2026<br>p5.js</div>
+<div class="corner br">
+  Noise · Bezier · Loop<br>
+  <span style="color:rgba(255,130,160,0.7)">●</span> Move mouse · Reseed
+</div>
+
+<div class="panel">
+  <div class="ctrl-row">
+    <div class="ctrl-label"><span>花瓣層數</span><span class="v" id="v-layers">4</span></div>
+    <input type="range" id="s-layers" min="2" max="7" value="4" step="1">
+  </div>
+  <div class="ctrl-row">
+    <div class="ctrl-label"><span>每層花瓣</span><span class="v" id="v-petals">6</span></div>
+    <input type="range" id="s-petals" min="4" max="12" value="6" step="1">
+  </div>
+  <div class="ctrl-row">
+    <div class="ctrl-label"><span>噪點頻率</span><span class="v" id="v-noise">0.6</span></div>
+    <input type="range" id="s-noise" min="0.1" max="2" value="0.6" step="0.05">
+  </div>
+  <div class="ctrl-row">
+    <div class="ctrl-label"><span>呼吸速度</span><span class="v" id="v-breath">0.6</span></div>
+    <input type="range" id="s-breath" min="0.1" max="2" value="0.6" step="0.05">
+  </div>
+  <div class="ctrl-row">
+    <div class="ctrl-label"><span>色相</span><span class="v" id="v-hue">350</span></div>
+    <input type="range" id="s-hue" min="0" max="360" value="350" step="1">
+  </div>
+  <button class="btn" id="reseed">↻ 重新生成</button>
+</div>
+
+<a href="../../index.html" class="back-btn">← 返回</a>
+
+<script>
+// ────────────────────────────────────────────────────────
+// 07 · PROCEDURAL PEONY (DOT ↔ ASCII)
+// p5.js 程序化牡丹，每 2 秒在「字元版」↔「點點版」切換
+// ────────────────────────────────────────────────────────
+
+// ── 可調參數 ────────────────────────────────────────────
+const cfg = {
+  layers: 4,
+  petals: 6,
+  noiseFreq: 0.6,
+  breathSpd: 0.6,
+  hue: 350,
+};
+
+let seed = Math.floor(Math.random() * 99999);
+
+// 花朵形狀網格（intensity map）
+const GRID_W = 38;
+const GRID_H = 46;
+let intensityMap = [];        // 0~1，代表這個格子要不要畫、有多亮
+let charMap = [];             // 每格固定一個隨機字元（不會每幀變）
+
+// 切換狀態
+const SWITCH_INTERVAL = 2000; // 每 2 秒切換
+const MODES = ['char', 'dot', 'block'];  // 三種樣式輪流
+let lastSwitchT = 0;
+let modeIdx = 0;
+let modeAlphas = [1, 0, 0];   // [char, dot, block] 各自的不透明度
+const ASCII_POOL = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ#@$%&*+=';
+
+function setup() {
+  createCanvas(windowWidth, windowHeight);
+  colorMode(HSB, 360, 100, 100, 1);
+  textAlign(CENTER, CENTER);
+  textFont('JetBrains Mono');
+  noiseSeed(seed);
+  buildIntensityMap();
+  buildCharMap();
+}
+
+function buildCharMap() {
+  charMap = [];
+  for (let y = 0; y < GRID_H; y++) {
+    const row = [];
+    for (let x = 0; x < GRID_W; x++) {
+      row.push(ASCII_POOL[Math.floor(Math.random() * ASCII_POOL.length)]);
+    }
+    charMap.push(row);
+  }
+}
+
+// 預先生成花朵 intensity map：用多層橢圓花瓣加總
+function buildIntensityMap() {
+  intensityMap = [];
+  for (let y = 0; y < GRID_H; y++) {
+    intensityMap.push(new Array(GRID_W).fill(0));
+  }
+
+  const cx = GRID_W / 2;
+  const cy = GRID_H * 0.36;       // 花在上方，底下留給莖葉
+  const baseR = 10;
+
+  // 花瓣層
+  for (let layer = 0; layer < cfg.layers; layer++) {
+    const lr = layer / (cfg.layers - 1 || 1);
+    const r = baseR * (0.6 + lr * 0.7);
+    const count = Math.max(4, Math.floor(cfg.petals * (0.7 + lr * 0.7)));
+    const angOffset = layer * 0.55;
+
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * TWO_PI + angOffset;
+      const dist = r * 0.6;
+      const px = cx + Math.cos(a) * dist;
+      const py = cy + Math.sin(a) * dist;
+      const long = r * 0.55;
+      const short = r * 0.4;
+
+      // 對每個 grid cell 評估它落在這片花瓣裡的「強度」
+      for (let y = 0; y < GRID_H; y++) {
+        for (let x = 0; x < GRID_W; x++) {
+          const dx = x - px;
+          const dy = y - py;
+          // 轉到花瓣本地座標（旋轉）
+          const rx = Math.cos(-a) * dx - Math.sin(-a) * dy;
+          const ry = Math.sin(-a) * dx + Math.cos(-a) * dy;
+          const d = (rx * rx) / (long * long) + (ry * ry) / (short * short);
+          if (d <= 1) {
+            // 中心強，邊緣弱
+            const v = (1 - d) * (0.4 + lr * 0.6);
+            intensityMap[y][x] = Math.max(intensityMap[y][x], v);
+          }
+        }
+      }
+    }
+  }
+
+  // 莖
+  const stemX = Math.round(cx);
+  const stemTopY = Math.round(cy + baseR * 0.6);
+  for (let yy = stemTopY; yy < GRID_H - 2; yy++) {
+    // 細長 1-2 像素
+    if (yy < GRID_H) intensityMap[yy][stemX] = Math.max(intensityMap[yy][stemX], 0.5);
+  }
+
+  // 葉子（2 個）
+  drawLeafToMap(stemX - 3, stemTopY + 6, -0.6);
+  drawLeafToMap(stemX + 3, stemTopY + 14, 0.6);
+}
+
+// ── 植物形狀生成器 ──────────────────────────────────────
+// 每個植物回傳 { m: intensityMap, tm: typeMap, w, h, hue }
+// type: 0 = 主花色 / 1 = 莖葉綠 / 2 = 強調色（白/黃中心）
+const PLANT_W = 20, PLANT_H = 22;
+function newPM() { return Array.from({length: PLANT_H}, () => new Array(PLANT_W).fill(0)); }
+
+function fillEll(m, tm, cx, cy, rx, ry, type) {
+  for (let y = Math.max(0, Math.floor(cy - ry)); y <= Math.min(PLANT_H - 1, Math.ceil(cy + ry)); y++) {
+    for (let x = Math.max(0, Math.floor(cx - rx)); x <= Math.min(PLANT_W - 1, Math.ceil(cx + rx)); x++) {
+      const d = ((x - cx) ** 2) / (rx * rx + 0.01) + ((y - cy) ** 2) / (ry * ry + 0.01);
+      if (d <= 1) {
+        const v = 1 - d * 0.3;
+        if (v > m[y][x]) { m[y][x] = v; tm[y][x] = type; }
+      }
+    }
+  }
+}
+function fillC(m, tm, cx, cy, r, type) { fillEll(m, tm, cx, cy, r, r, type); }
+
+const PLANTS = {
+  tulip: (m, tm) => {
+    fillEll(m, tm, 10, 6, 4, 4, 0);
+    fillEll(m, tm, 7, 7, 2, 3, 0);
+    fillEll(m, tm, 13, 7, 2, 3, 0);
+    for (let y = 10; y < 18; y++) { m[y][10] = 0.85; tm[y][10] = 1; m[y][11] = 0.6; tm[y][11] = 1; }
+    fillEll(m, tm, 6, 16, 3, 1, 1);
+    fillEll(m, tm, 14, 18, 3, 1, 1);
+    return { hue: 350 };  // 粉紅
+  },
+  sakura: (m, tm) => {
+    const cx = 10, cy = 9;
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      fillC(m, tm, Math.round(cx + Math.cos(a) * 3), Math.round(cy + Math.sin(a) * 3), 3, 0);
+    }
+    fillC(m, tm, cx, cy, 1, 2);
+    return { hue: 340 };
+  },
+  sunflower: (m, tm) => {
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      fillEll(m, tm, Math.round(10 + Math.cos(a) * 4), Math.round(8 + Math.sin(a) * 4), 2, 2, 0);
+    }
+    fillC(m, tm, 10, 8, 2, 2);
+    for (let y = 12; y < 20; y++) { m[y][10] = 0.85; tm[y][10] = 1; m[y][11] = 0.6; tm[y][11] = 1; }
+    fillEll(m, tm, 7, 16, 2, 1, 1);
+    fillEll(m, tm, 14, 18, 2, 1, 1);
+    return { hue: 48 };  // 黃
+  },
+  mushroom: (m, tm) => {
+    fillEll(m, tm, 10, 7, 6, 4, 0);
+    // 平底
+    for (let x = 4; x <= 16; x++) { if (m[10][x] > 0 && m[10][x] < 0.5) m[10][x] = 0; }
+    // 莖
+    for (let y = 8; y < 16; y++) {
+      m[y][9] = 0.7; tm[y][9] = 2;
+      m[y][10] = 0.9; tm[y][10] = 2;
+      m[y][11] = 0.7; tm[y][11] = 2;
+    }
+    // 白斑
+    m[5][7] = 0.6; tm[5][7] = 2;
+    m[6][13] = 0.6; tm[6][13] = 2;
+    m[4][10] = 0.5; tm[4][10] = 2;
+    return { hue: 0 };  // 紅
+  },
+  cactus: (m, tm) => {
+    fillEll(m, tm, 10, 13, 2, 7, 1);
+    fillEll(m, tm, 7, 10, 1, 3, 1);
+    m[10][7] = 0.85; tm[10][7] = 1;
+    fillEll(m, tm, 13, 9, 1, 3, 1);
+    m[9][13] = 0.85; tm[9][13] = 1;
+    fillC(m, tm, 10, 5, 2, 0);
+    return { hue: 340 };
+  },
+  tree: (m, tm) => {
+    for (let layer = 0; layer < 3; layer++) {
+      const yTop = 1 + layer * 3;
+      const baseW = 3 + layer * 2;
+      for (let y = yTop; y < yTop + 4; y++) {
+        const halfW = Math.round(baseW * ((y - yTop + 1) / 4));
+        for (let x = 10 - halfW; x <= 10 + halfW; x++) {
+          if (x >= 0 && x < PLANT_W) { m[y][x] = 0.85; tm[y][x] = 1; }
+        }
+      }
+    }
+    for (let y = 13; y < 17; y++) { m[y][9] = 0.7; tm[y][9] = 2; m[y][10] = 0.85; tm[y][10] = 2; }
+    return { hue: 130 };
+  },
+  clover: (m, tm) => {
+    fillC(m, tm, 5, 8, 3, 1);
+    fillC(m, tm, 15, 8, 3, 1);
+    fillC(m, tm, 10, 4, 3, 1);
+    for (let y = 11; y < 19; y++) { m[y][10] = 0.7; tm[y][10] = 1; }
+    return { hue: 130 };
+  },
+  maple: (m, tm) => {
+    fillEll(m, tm, 10, 8, 5, 4, 1);
+    fillC(m, tm, 4, 5, 2, 1);
+    fillC(m, tm, 16, 5, 2, 1);
+    fillC(m, tm, 10, 3, 2, 1);
+    fillC(m, tm, 5, 12, 2, 1);
+    fillC(m, tm, 15, 12, 2, 1);
+    for (let y = 13; y < 19; y++) { m[y][10] = 0.6; tm[y][10] = 1; }
+    return { hue: 25 };  // 楓紅
+  },
+  lotus: (m, tm) => {
+    fillEll(m, tm, 10, 10, 7, 5, 0);
+    fillEll(m, tm, 5, 10, 3, 3, 0);
+    fillEll(m, tm, 15, 10, 3, 3, 0);
+    fillEll(m, tm, 10, 6, 3, 4, 0);
+    fillC(m, tm, 10, 10, 2, 2);
+    return { hue: 320 };  // 紫
+  },
+};
+
+// ── 點擊生成的植物 ──────────────────────────────────────
+const spawnedPlants = [];
+
+function mouseClicked() {
+  // 不要點到控制面板區
+  if (mouseX > windowWidth - 250) return;
+  const keys = Object.keys(PLANTS);
+  const type = keys[Math.floor(Math.random() * keys.length)];
+  const m = newPM(), tm = newPM();
+  const info = PLANTS[type](m, tm) || {};
+  // 隨機起始模式（順序可以不一樣）
+  const startMode = Math.floor(Math.random() * MODES.length);
+  const startAlphas = [0, 0, 0];
+  startAlphas[startMode] = 1;
+  spawnedPlants.push({
+    type,
+    m, tm,
+    w: PLANT_W, h: PLANT_H,
+    hue: info.hue ?? 350,
+    x: mouseX, y: mouseY,
+    spawnT: millis(),
+    seed: Math.random() * 1000,
+    // 獨立模式狀態
+    modeIdx: startMode,
+    modeAlphas: startAlphas,
+    lastSwitchT: millis(),
+  });
+}
+
+// ── 單格渲染（dot/block/char 共用） ──────────────────────
+function renderCell(px, py, v, cellSize, gx, gy, h, s, b, tSec, alphas, seed, charFn) {
+  const [charA, dotA, blockA] = alphas;
+  const wobX = (noise(gx * 0.3 + seed, gy * 0.3, tSec * 0.6 * cfg.noiseFreq) - 0.5) * cellSize * 0.5;
+  const wobY = (noise(gx * 0.3 + 99 + seed, gy * 0.3, tSec * 0.6 * cfg.noiseFreq) - 0.5) * cellSize * 0.5;
+
+  const sumDB = dotA + blockA;
+  if (sumDB > 0.02) {
+    const blockRatio = sumDB > 0 ? blockA / sumDB : 0;
+    const pulsePhase = noise(gx * 0.4 + 12 + seed, gy * 0.4 + 7) * Math.PI * 2;
+    const pulse = 1 + Math.sin(tSec * 1.5 + pulsePhase) * 0.25;
+    const flowX = Math.sin(tSec * 0.6 + gx * 0.3) * cellSize * 0.15 * (1 - blockRatio);
+    const flowY = Math.cos(tSec * 0.5 + gy * 0.4) * cellSize * 0.15 * (1 - blockRatio);
+    const sizeNoise = 0.7 + noise(gx * 0.5 + seed, gy * 0.5) * 0.7;
+    const dotSize = cellSize * (0.25 + v * 0.55) * sizeNoise * pulse;
+    const blockSize = cellSize * 0.92;
+    const size = dotSize * (1 - blockRatio) + blockSize * blockRatio;
+    const radius = (size / 2) * (1 - blockRatio);
+    const vCurve = Math.pow(v, 1.5);
+    const tonalJitter = (noise(gx * 0.8 + seed, gy * 0.8, 11) - 0.5) * 18;
+
+    const dotH = h, dotS = s + 10, dotB = b + (pulse - 1) * 30;
+    const blockH = h + tonalJitter * 0.6;
+    const blockS = 25 + vCurve * 55 + tonalJitter * 0.3;
+    const blockB = 12 + vCurve * 75 + tonalJitter * 0.5;
+    const fH = dotH * (1 - blockRatio) + blockH * blockRatio;
+    const fS = dotS * (1 - blockRatio) + blockS * blockRatio;
+    const fB = dotB * (1 - blockRatio) + blockB * blockRatio;
+    const blockAlpha = 0.4 + vCurve * 0.6;
+    const finalA = (0.55 + v * 0.45) * (1 - blockRatio) + blockAlpha * blockRatio;
+    const aSum = Math.min(1, sumDB) * finalA;
+
+    noStroke();
+    fill(fH, fS, fB, aSum);
+    rectMode(CENTER);
+    rect(px + wobX + flowX, py + wobY + flowY, size, size, radius);
+    if (blockRatio > 0.05 && v > 0.25) {
+      fill(blockH, blockS + 10, blockB * 0.55, aSum * 0.5 * blockRatio);
+      rect(px + wobX + size * 0.18, py + wobY + size * 0.18, size * 0.45, size * 0.45, radius * 0.3);
+    }
+    if (blockRatio > 0.05) {
+      fill(fH + 5, fS - 15, Math.min(100, fB + 25), aSum * 0.45 * blockRatio);
+      rect(px + wobX - size * 0.25, py + wobY - size * 0.25, size * 0.3, size * 0.3, radius * 0.3);
+    }
+    rectMode(CORNER);
+  }
+
+  if (charA > 0.02) {
+    const charSizeVar = 0.55 + noise(gx * 0.7 + seed, gy * 0.7, 33) * 0.85;
+    const charAlphaVar = 0.35 + noise(gx * 0.7 + 50 + seed, gy * 0.7, 77) * 0.7;
+    const charPhase = noise(gx * 0.5 + seed, gy * 0.5, 99) * Math.PI * 2;
+    const charPulse = 1 + Math.sin(tSec * 1.2 + charPhase) * 0.12;
+    const targetFont = cellSize * (0.7 + v * 0.4) * charSizeVar * charPulse;
+    const eased = 1 - Math.pow(1 - charA, 2);
+    const fontSize = targetFont * eased;
+    textSize(Math.max(1, fontSize));
+    noStroke();
+    fill(h, s, Math.min(100, b + 10), charA * charAlphaVar * (0.55 + v * 0.45));
+    text(charFn(gx, gy), px + wobX, py + wobY);
+  }
+}
+
+function drawLeafToMap(x0, y0, tilt) {
+  const len = 5;
+  for (let i = 0; i < len; i++) {
+    const half = Math.max(0, Math.round(1.5 - Math.abs(i - len / 2) * 0.5));
+    const dx = Math.cos(tilt) * i;
+    const dy = Math.sin(tilt) * i;
+    for (let w = -half; w <= half; w++) {
+      const wx = Math.round(x0 + dx + Math.cos(tilt + PI / 2) * w);
+      const wy = Math.round(y0 + dy + Math.sin(tilt + PI / 2) * w);
+      if (wx >= 0 && wx < GRID_W && wy >= 0 && wy < GRID_H) {
+        intensityMap[wy][wx] = Math.max(intensityMap[wy][wx], 0.7);
+      }
+    }
+  }
+}
+
+function draw() {
+  background(0);
+  const t = millis();
+
+  // ── 切換模式 ──
+  if (t - lastSwitchT > SWITCH_INTERVAL) {
+    lastSwitchT = t;
+    modeIdx = (modeIdx + 1) % MODES.length;
+    // 換到字元模式時重新洗牌
+    if (MODES[modeIdx] === 'char') buildCharMap();
+  }
+  // 三種模式的目標 alpha：當前模式 = 1，其他 = 0
+  const target = [0, 0, 0];
+  target[modeIdx] = 1;
+  // 平滑過渡（放慢 → 更滑順）
+  for (let i = 0; i < 3; i++) {
+    modeAlphas[i] += (target[i] - modeAlphas[i]) * 0.035;
+  }
+
+  // ── 計算 grid 在畫面的大小與位置 ──
+  const cellSize = min(width / GRID_W, height / GRID_H) * 0.85;
+  const drawW = GRID_W * cellSize;
+  const drawH = GRID_H * cellSize;
+  const offsetX = (width - drawW) / 2;
+  const offsetY = (height - drawH) / 2;
+
+  // 整朵呼吸縮放
+  const breath = 1 + Math.sin(t * 0.001 * cfg.breathSpd) * 0.025;
+  const tSec = t * 0.001;
+
+  push();
+  translate(width / 2, height / 2);
+  scale(breath);
+  translate(-width / 2, -height / 2);
+
+  // ── 遍歷網格，每個 cell 畫一個元素 ──
+  for (let y = 0; y < GRID_H; y++) {
+    for (let x = 0; x < GRID_W; x++) {
+      const v = intensityMap[y][x];
+      if (v < 0.05) continue;
+
+      const px = offsetX + (x + 0.5) * cellSize;
+      const py = offsetY + (y + 0.5) * cellSize;
+
+      // 莖葉判斷
+      const isStem = (y > GRID_H * 0.5 && Math.abs(x - GRID_W / 2) < 5);
+      let h, s, b;
+      if (isStem) {
+        h = 110; s = 55; b = 35 + v * 30;
+      } else {
+        h = cfg.hue + (v - 0.5) * 15;
+        s = 35 + v * 30;
+        b = 30 + v * 65;
+      }
+
+      renderCell(px, py, v, cellSize, x, y, h, s, b, tSec, modeAlphas, 0,
+        (gx, gy) => charMap[gy][gx]);
+    }
+  }
+  pop();
+
+  // ── 渲染點擊生成的植物 ──
+  for (let i = spawnedPlants.length - 1; i >= 0; i--) {
+    const sp = spawnedPlants[i];
+    const age = (t - sp.spawnT) / 1000;
+    if (age > 10) { spawnedPlants.splice(i, 1); continue; }
+    // 出現動畫：彈跳放大
+    const scaleIn = age < 0.6 ? 1 - Math.pow(1 - age / 0.6, 3) : 1;
+    // 最後 2 秒淡出
+    const fadeOut = age > 8 ? Math.max(0, 1 - (age - 8) / 2) : 1;
+    const lifeAlpha = scaleIn * fadeOut;
+    const localCell = cellSize * 0.7 * scaleIn;
+
+    // 獨立模式切換
+    if (t - sp.lastSwitchT > SWITCH_INTERVAL) {
+      sp.lastSwitchT = t;
+      sp.modeIdx = (sp.modeIdx + 1) % MODES.length;
+    }
+    const spTarget = [0, 0, 0];
+    spTarget[sp.modeIdx] = 1;
+    for (let k = 0; k < 3; k++) {
+      sp.modeAlphas[k] += (spTarget[k] - sp.modeAlphas[k]) * 0.035;
+    }
+
+    for (let y = 0; y < sp.h; y++) {
+      for (let x = 0; x < sp.w; x++) {
+        const v = sp.m[y][x] * lifeAlpha;
+        if (v < 0.05) continue;
+        const type = sp.tm[y][x];
+        let h, s, b;
+        if (type === 0) {           // 主花色
+          h = sp.hue + (v - 0.5) * 15;
+          s = 35 + v * 30;
+          b = 30 + v * 65;
+        } else if (type === 1) {    // 莖葉綠
+          h = 110; s = 55; b = 35 + v * 35;
+        } else {                    // 強調色（中心/白斑）
+          h = 50; s = 30; b = 50 + v * 45;
+        }
+        const px = sp.x + (x - sp.w / 2 + 0.5) * localCell;
+        const py = sp.y + (y - sp.h / 2 + 0.5) * localCell;
+        renderCell(px, py, v, localCell, x, y, h, s, b, tSec, sp.modeAlphas, sp.seed,
+          (gx, gy) => ASCII_POOL[(gx * 31 + gy * 17 + Math.floor(sp.seed)) % ASCII_POOL.length]);
+      }
+    }
+  }
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+}
+
+// ────────────────────────────────────────────────────────
+// 控制面板綁定
+// ────────────────────────────────────────────────────────
+function bindSlider(id, key, valId, intVal = false) {
+  const sl = document.getElementById(id);
+  sl.addEventListener('input', () => {
+    cfg[key] = intVal ? parseInt(sl.value) : parseFloat(sl.value);
+    document.getElementById(valId).textContent = sl.value;
+  });
+}
+bindSlider('s-layers', 'layers',    'v-layers', true);
+bindSlider('s-petals', 'petals',    'v-petals', true);
+bindSlider('s-noise',  'noiseFreq', 'v-noise');
+bindSlider('s-breath', 'breathSpd', 'v-breath');
+bindSlider('s-hue',    'hue',       'v-hue');
+
+document.getElementById('reseed').addEventListener('click', () => {
+  seed = Math.floor(Math.random() * 99999);
+  noiseSeed(seed);
+  buildIntensityMap();
+  buildCharMap();
+});
+
+// 滑桿改變時重建形狀
+['s-layers', 's-petals'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => {
+    buildIntensityMap();
+    buildCharMap();
+  });
+});
+</script>
+
+</body>
+</html>

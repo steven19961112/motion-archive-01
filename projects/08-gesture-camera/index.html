@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>08 — 手勢相機</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Noto+Sans+TC:wght@200;300&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0a0a0a;
+  --fg: #e8e8e0;
+  --accent: #c8ff00;
+  --dim: rgba(232,232,224,0.3);
+  --border: rgba(232,232,224,0.08);
+}
+html, body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Share Tech Mono', monospace;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Header ── */
+.hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 32px;
+  border-bottom: 1px solid var(--border);
+}
+.hdr-left { font-size: 11px; letter-spacing: 0.4em; color: var(--dim); }
+.hdr-title { font-size: 13px; letter-spacing: 0.3em; }
+.hdr-right { font-size: 11px; letter-spacing: 0.3em; color: var(--accent); }
+.back-btn { color: var(--dim); text-decoration: none; font-size: 10px; letter-spacing: 0.3em; transition: color 0.2s; }
+.back-btn:hover { color: var(--fg); }
+
+/* ── Layout ── */
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 24px 60px;
+  gap: 32px;
+}
+
+/* ── Camera ── */
+.cam-wrap {
+  position: relative;
+  width: min(480px, 100%);
+  aspect-ratio: 3/4;
+  background: #000;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+/* scanlines */
+.cam-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.1) 2px, rgba(0,0,0,0.1) 4px);
+  pointer-events: none;
+  z-index: 10;
+}
+/* corner brackets */
+.cam-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--accent),var(--accent)) 0 0/24px 1px no-repeat,
+    linear-gradient(var(--accent),var(--accent)) 0 0/1px 24px no-repeat,
+    linear-gradient(var(--accent),var(--accent)) 100% 0/24px 1px no-repeat,
+    linear-gradient(var(--accent),var(--accent)) 100% 0/1px 24px no-repeat,
+    linear-gradient(var(--accent),var(--accent)) 0 100%/24px 1px no-repeat,
+    linear-gradient(var(--accent),var(--accent)) 0 100%/1px 24px no-repeat,
+    linear-gradient(var(--accent),var(--accent)) 100% 100%/24px 1px no-repeat,
+    linear-gradient(var(--accent),var(--accent)) 100% 100%/1px 24px no-repeat;
+  pointer-events: none;
+  z-index: 11;
+  opacity: 0.4;
+}
+
+#videoEl {
+  position: absolute;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  filter: grayscale(1) contrast(1.1);
+  opacity: 0;
+}
+#overlayCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  transform: scaleX(-1);
+  z-index: 5;
+}
+
+/* ── 倒數 ── */
+.cnt-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  pointer-events: none;
+}
+.cnt-num {
+  font-size: clamp(80px, 22vw, 160px);
+  color: white;
+  text-shadow: 0 0 30px rgba(200,255,0,0.9), 0 0 80px rgba(200,255,0,0.4);
+  opacity: 0;
+  transform: scale(1.5);
+  transition: opacity 0.12s, transform 0.3s cubic-bezier(0.2,0,0.3,1);
+  letter-spacing: -0.02em;
+}
+.cnt-num.show { opacity: 1; transform: scale(1); }
+
+/* ── 閃光 ── */
+.flash {
+  position: absolute;
+  inset: 0;
+  background: white;
+  opacity: 0;
+  z-index: 25;
+  pointer-events: none;
+}
+.flash.bang { opacity: 1; transition: none; }
+.flash.fade { opacity: 0; transition: opacity 0.45s ease-out; }
+
+/* ── Status bar ── */
+.status-bar {
+  width: min(480px, 100%);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: var(--dim);
+}
+.dot {
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--dim);
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.dot.ok   { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.dot.seek { background: #ff9900; box-shadow: 0 0 6px #ff9900; animation: blink .6s step-end infinite; }
+.dot.cnt  { background: #ff3333; box-shadow: 0 0 8px #ff3333; animation: blink .3s step-end infinite; }
+@keyframes blink { 50% { opacity: 0.15; } }
+
+/* pinch indicators */
+.pinch-row { display: flex; gap: 16px; }
+.pinch-hand { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 9px; }
+.pinch-ring {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(200,255,0,0.2);
+  transition: border-color .2s, box-shadow .2s;
+}
+.pinch-ring.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 8px rgba(200,255,0,0.5);
+}
+
+/* ── Instruction ── */
+.tip {
+  width: min(480px, 100%);
+  border: 1px solid var(--border);
+  padding: 16px 20px;
+  font-size: 10px;
+  line-height: 2.1;
+  color: var(--dim);
+  letter-spacing: 0.15em;
+}
+.tip .hl { color: var(--accent); }
+
+/* ── Gallery ── */
+.gallery-sec { width: min(600px, 100%); }
+.gallery-title {
+  font-size: 10px;
+  letter-spacing: 0.5em;
+  color: var(--dim);
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 16px;
+}
+.polaroid {
+  background: #f0ede6;
+  padding: 8px 8px 28px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.55);
+  transform: rotate(var(--rot,0deg));
+  transition: transform 0.3s;
+  cursor: pointer;
+}
+.polaroid:hover { transform: rotate(0deg) scale(1.06); z-index: 5; position: relative; }
+.polaroid canvas {
+  width: 100%;
+  aspect-ratio: 1;
+  display: block;
+  border-radius: 50%;
+}
+.polaroid-ts {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 7px;
+  color: #666;
+  text-align: center;
+  padding-top: 6px;
+  letter-spacing: 0.12em;
+}
+.gallery-empty {
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.3em;
+  text-align: center;
+  padding: 40px;
+  border: 1px dashed var(--border);
+}
+
+#captureCanvas { display: none; }
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.85); }
+  to   { opacity: 1; transform: scale(1); }
+}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <a href="../../index.html" class="back-btn">← 返回</a>
+  <span class="hdr-title">08 · 手勢相機</span>
+  <span class="hdr-right">GESTURE_CAM</span>
+</header>
+
+<main class="stage">
+
+  <div class="cam-wrap" id="camWrap">
+    <video id="videoEl" playsinline autoplay muted></video>
+    <canvas id="overlayCanvas"></canvas>
+    <div class="cnt-wrap">
+      <span class="cnt-num" id="cntNum">3</span>
+    </div>
+    <div class="flash" id="flashEl"></div>
+  </div>
+
+  <div class="status-bar">
+    <div>
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">正在啟動鏡頭…</span>
+    </div>
+    <div class="pinch-row">
+      <div class="pinch-hand">
+        <div class="pinch-ring" id="pinchL"></div>
+        <span>LEFT</span>
+      </div>
+      <div class="pinch-hand">
+        <div class="pinch-ring" id="pinchR"></div>
+        <span>RIGHT</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tip">
+    <span class="hl">HOW TO USE</span><br>
+    ① 舉起雙手面對鏡頭<br>
+    ② 兩手 <span class="hl">拇指 + 食指</span> 同時捏合，圍住想拍的區域<br>
+    ③ 倒數 <span class="hl">3 · 2 · 1</span> 後只保留圓圈內的畫面！
+  </div>
+
+  <div class="gallery-sec">
+    <div class="gallery-title">我的珍藏照片牆 · MY COLLECTION</div>
+    <div class="gallery-grid" id="galleryGrid">
+      <div class="gallery-empty" id="galleryEmpty">還沒有照片 · 用手勢框起來拍一張</div>
+    </div>
+  </div>
+
+</main>
+
+<canvas id="captureCanvas"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js" crossorigin="anonymous"></script>
+
+<script>
+// ── Elements ──────────────────────────────────────────────
+const videoEl       = document.getElementById('videoEl');
+const overlayCanvas = document.getElementById('overlayCanvas');
+const oc            = overlayCanvas.getContext('2d');
+const captureCanvas = document.getElementById('captureCanvas');
+const statusDot     = document.getElementById('statusDot');
+const statusText    = document.getElementById('statusText');
+const pinchLEl      = document.getElementById('pinchL');
+const pinchREl      = document.getElementById('pinchR');
+const cntNumEl      = document.getElementById('cntNum');
+const flashEl       = document.getElementById('flashEl');
+const galleryGrid   = document.getElementById('galleryGrid');
+const galleryEmpty  = document.getElementById('galleryEmpty');
+const camWrap       = document.getElementById('camWrap');
+
+// ── Config ────────────────────────────────────────────────
+const PINCH_DIST    = 0.07;   // 捏合判定閾值（normalized）
+const MIN_FRAME_R   = 0.08;   // 最小有效框大小（normalized）
+
+// ── State ─────────────────────────────────────────────────
+let counting      = false;
+let bothPinching  = false;   // 即時捏合狀態，倒數期間持續監控
+
+// ── Resize overlay canvas to match display ────────────────
+function syncSize() {
+  const r = camWrap.getBoundingClientRect();
+  overlayCanvas.width  = r.width;
+  overlayCanvas.height = r.height;
+}
+window.addEventListener('resize', syncSize);
+syncSize();
+
+// ── Status helper ─────────────────────────────────────────
+function setStatus(cls, msg) {
+  statusDot.className = 'dot ' + cls;
+  statusText.textContent = msg;
+}
+
+// ── Pinch helpers ─────────────────────────────────────────
+function pinchDist(lm) {
+  const t = lm[4], i = lm[8];
+  return Math.hypot(t.x - i.x, t.y - i.y);
+}
+function pinchCenter(lm) {
+  return { x: (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 };
+}
+
+// ── Web Audio shutter ─────────────────────────────────────
+function playShutter() {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const len = ctx.sampleRate * 0.09;
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d   = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const hp  = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800;
+  const g   = ctx.createGain();
+  g.gain.setValueAtTime(0.9, ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+  src.connect(hp); hp.connect(g); g.connect(ctx.destination);
+  src.start();
+
+  const osc = ctx.createOscillator(); osc.type = 'sine';
+  osc.frequency.setValueAtTime(200, ctx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 0.07);
+  const g2 = ctx.createGain();
+  g2.gain.setValueAtTime(0.55, ctx.currentTime);
+  g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
+  osc.connect(g2); g2.connect(ctx.destination);
+  osc.start(); osc.stop(ctx.currentTime + 0.09);
+}
+
+// ── Capture circular crop ─────────────────────────────────
+// frame = { fcx, fcy, fr } in overlay canvas pixel space
+function takePhoto(frame) {
+  const { fcx, fcy, fr } = frame;
+  if (fr < 8) return;
+
+  const W = overlayCanvas.width;
+  const H = overlayCanvas.height;
+  const vw = videoEl.videoWidth  || 640;
+  const vh = videoEl.videoHeight || 480;
+
+  // ── Step 1: render video into a display-sized canvas
+  //    using the SAME object-fit:cover + mirror transform as the CSS video element.
+  //    A video pixel at normalized x appears at tmp canvas position:
+  //      W - (x * dw + dx)  (mirrored)
+  //    which is exactly the screen position it would show at.
+  let dw, dh, dx, dy;
+  if (vw / vh > W / H) {           // video wider → crop sides
+    dh = H; dw = vw * H / vh;
+    dx = -(dw - W) / 2; dy = 0;
+  } else {                          // video taller → crop top/bottom
+    dw = W; dh = vh * W / vw;
+    dx = 0; dy = -(dh - H) / 2;
+  }
+
+  const tmp  = document.createElement('canvas');
+  tmp.width  = W; tmp.height = H;
+  const tctx = tmp.getContext('2d');
+  tctx.save();
+  tctx.translate(W, 0);
+  tctx.scale(-1, 1);
+  tctx.filter = 'grayscale(1) contrast(1.12)';
+  tctx.drawImage(videoEl, dx, dy, dw, dh);
+  tctx.restore();
+
+  // ── Step 2: fcx is in the CSS-mirrored overlay canvas space.
+  //    In tmp (not CSS-mirrored), the same content is at x = W - fcx.
+  const cropX = W - fcx;
+  const cropY = fcy;
+  const size  = fr * 2;
+
+  // ── Step 3: circular crop
+  captureCanvas.width  = size;
+  captureCanvas.height = size;
+  const cctx = captureCanvas.getContext('2d');
+
+  cctx.save();
+  cctx.beginPath();
+  cctx.arc(fr, fr, fr, 0, Math.PI * 2);
+  cctx.clip();
+  cctx.drawImage(tmp, cropX - fr, cropY - fr, size, size, 0, 0, size, size);
+  cctx.restore();
+
+  // Subtle vignette
+  const vig = cctx.createRadialGradient(fr, fr, fr * 0.3, fr, fr, fr);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(0,0,0,0.28)');
+  cctx.save();
+  cctx.beginPath();
+  cctx.arc(fr, fr, fr, 0, Math.PI * 2);
+  cctx.clip();
+  cctx.fillStyle = vig;
+  cctx.fillRect(0, 0, size, size);
+  cctx.restore();
+
+  addPolaroid(captureCanvas);
+}
+
+// ── Add polaroid to gallery ───────────────────────────────
+function addPolaroid(srcCanvas) {
+  if (galleryEmpty) galleryEmpty.remove();
+  const rot = (Math.random() - 0.5) * 6;
+  const ts  = new Date();
+  const stamp = ts.toLocaleDateString('zh-TW').replace(/\//g,'/') + ' '
+              + ts.toLocaleTimeString('zh-TW', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+
+  // Copy pixels to a new canvas for the polaroid
+  const thumb = document.createElement('canvas');
+  thumb.width  = srcCanvas.width;
+  thumb.height = srcCanvas.height;
+  thumb.getContext('2d').drawImage(srcCanvas, 0, 0);
+
+  const div = document.createElement('div');
+  div.className = 'polaroid';
+  div.style.setProperty('--rot', rot + 'deg');
+  div.appendChild(thumb);
+
+  const label = document.createElement('div');
+  label.className = 'polaroid-ts';
+  label.textContent = stamp;
+  div.appendChild(label);
+
+  div.addEventListener('click', () => {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:999;display:flex;align-items:center;justify-content:center;cursor:zoom-out;';
+
+    // Build enlarged polaroid using img (canvas data → dataURL)
+    const card = document.createElement('div');
+    card.style.cssText = `
+      background:#f0ede6;
+      padding:12px 12px 40px;
+      box-shadow:0 20px 80px rgba(0,0,0,0.8);
+      width:min(320px,82vw);
+      animation:popIn 0.25s cubic-bezier(0.2,0,0.3,1.2);
+      cursor:default;
+    `;
+
+    const img = document.createElement('img');
+    img.src = thumb.toDataURL('image/jpeg', 0.95);
+    img.style.cssText = 'width:100%;aspect-ratio:1;display:block;object-fit:cover;';
+
+    const ts = document.createElement('div');
+    ts.style.cssText = 'font-family:"Share Tech Mono",monospace;font-size:10px;color:#666;text-align:center;padding-top:10px;letter-spacing:0.12em;';
+    ts.textContent = stamp;
+
+    card.appendChild(img);
+    card.appendChild(ts);
+    overlay.appendChild(card);
+    overlay.addEventListener('click', () => overlay.remove());
+    document.body.appendChild(overlay);
+  });
+
+  galleryGrid.prepend(div);
+}
+
+// ── Countdown + capture flow ──────────────────────────────
+async function startCountdown(frame) {
+  if (counting) return;
+  counting = true;
+  setStatus('cnt', '倒數中…');
+
+  const frozenFrame = { ...frame };
+
+  for (const n of [3, 2, 1]) {
+    // 每個數字開始前檢查是否仍在捏合
+    if (!bothPinching) {
+      cntNumEl.classList.remove('show');
+      counting = false;
+      setStatus('seek', '手勢中斷 · 重新捏合以倒數');
+      return;
+    }
+    cntNumEl.textContent = n;
+    cntNumEl.classList.remove('show');
+    await delay(50);
+    cntNumEl.classList.add('show');
+    await delay(800);
+    cntNumEl.classList.remove('show');
+    await delay(100);
+  }
+
+  // 拍攝前最後確認
+  if (!bothPinching) {
+    counting = false;
+    setStatus('seek', '手勢中斷 · 重新捏合以倒數');
+    return;
+  }
+
+  playShutter();
+  flashEl.className = 'flash bang';
+  await delay(60);
+  flashEl.className = 'flash fade';
+  takePhoto(frozenFrame);
+  await delay(500);
+  flashEl.className = 'flash';
+
+  counting = false;
+  setStatus('ok', '手勢相機就緒');
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── Draw viewfinder UI ────────────────────────────────────
+function drawViewfinder(lc, rc, W, H, lPinch, rPinch) {
+  // Pinch centers in canvas coords (CSS mirror handles display)
+  const lcx = lc.x * W, lcy = lc.y * H;
+  const rcx = rc.x * W, rcy = rc.y * H;
+
+  // Frame circle
+  const fcx = (lcx + rcx) / 2;
+  const fcy = (lcy + rcy) / 2;
+  const fr  = Math.hypot(lcx - rcx, lcy - rcy) / 2;
+
+  const bothPinch = lPinch && rPinch;
+  const mainColor = bothPinch ? 'rgba(200,255,0,0.9)' : 'rgba(255,255,255,0.7)';
+  const dimColor  = bothPinch ? 'rgba(200,255,0,0.35)' : 'rgba(255,255,255,0.25)';
+
+  // ── Large frame circle ──
+  oc.save();
+  oc.beginPath();
+  oc.arc(fcx, fcy, fr, 0, Math.PI * 2);
+  oc.strokeStyle = mainColor;
+  oc.lineWidth = bothPinch ? 2 : 1.5;
+  oc.setLineDash([]);
+  if (bothPinch) {
+    oc.shadowColor = 'rgba(200,255,0,0.5)';
+    oc.shadowBlur  = 8;
+  }
+  oc.stroke();
+  oc.restore();
+
+  // ── Crosshair lines ──
+  oc.save();
+  oc.strokeStyle = dimColor;
+  oc.lineWidth = 0.8;
+  oc.beginPath();
+  oc.moveTo(fcx - fr, fcy); oc.lineTo(fcx + fr, fcy);
+  oc.moveTo(fcx, fcy - fr); oc.lineTo(fcx, fcy + fr);
+  oc.stroke();
+  oc.restore();
+
+  // ── Helper: draw pinch point (two overlapping circles) ──
+  function drawPinchDot(lm, isActive) {
+    const tx = lm[4].x * W, ty = lm[4].y * H;
+    const ix = lm[8].x * W, iy = lm[8].y * H;
+    const pinchR = Math.hypot(tx - ix, ty - iy) / 2 + 10;
+    const cx2 = (tx + ix) / 2, cy2 = (ty + iy) / 2;
+
+    // Outer ring (around the pinch midpoint)
+    oc.save();
+    oc.beginPath();
+    oc.arc(cx2, cy2, pinchR * 1.6, 0, Math.PI * 2);
+    oc.strokeStyle = isActive ? 'rgba(200,255,0,0.6)' : 'rgba(255,255,255,0.4)';
+    oc.lineWidth = 1.2;
+    if (isActive) { oc.shadowColor = 'rgba(200,255,0,0.5)'; oc.shadowBlur = 6; }
+    oc.stroke();
+    oc.restore();
+
+    // Thumb dot
+    oc.beginPath();
+    oc.arc(tx, ty, 5, 0, Math.PI * 2);
+    oc.fillStyle = isActive ? 'rgba(200,255,0,0.9)' : 'rgba(255,255,255,0.6)';
+    oc.fill();
+
+    // Index dot
+    oc.beginPath();
+    oc.arc(ix, iy, 5, 0, Math.PI * 2);
+    oc.fillStyle = isActive ? 'rgba(200,255,0,0.9)' : 'rgba(255,255,255,0.6)';
+    oc.fill();
+  }
+
+  return { fcx, fcy, fr };
+}
+
+// ── MediaPipe Hands ───────────────────────────────────────
+const hands = new Hands({
+  locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/${f}`
+});
+hands.setOptions({
+  maxNumHands: 2,
+  modelComplexity: 1,
+  minDetectionConfidence: 0.75,
+  minTrackingConfidence: 0.6
+});
+
+hands.onResults(results => {
+  const W = overlayCanvas.width, H = overlayCanvas.height;
+  oc.clearRect(0, 0, W, H);
+
+  if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
+    bothPinching = false;
+    if (!counting) setStatus('ok', '手勢相機就緒 · 舉起雙手');
+    pinchLEl.classList.remove('on');
+    pinchREl.classList.remove('on');
+    return;
+  }
+
+  let leftLM = null, rightLM = null;
+  let lPinch = false, rPinch = false;
+
+  results.multiHandLandmarks.forEach((lm, i) => {
+    const label = results.multiHandedness[i].label; // 'Left' or 'Right' in original video
+    // CSS mirror flips display, so 'Right' in original = left side on screen
+    if (label === 'Right') { leftLM = lm; lPinch = pinchDist(lm) < PINCH_DIST; }
+    else                   { rightLM = lm; rPinch = pinchDist(lm) < PINCH_DIST; }
+  });
+
+  pinchLEl.classList.toggle('on', lPinch);
+  pinchREl.classList.toggle('on', rPinch);
+  bothPinching = lPinch && rPinch;
+
+  // Draw skeleton (subtle)
+  for (const lm of results.multiHandLandmarks) {
+    drawConnectors(oc, lm, HAND_CONNECTIONS, { color: 'rgba(255,255,255,0.12)', lineWidth: 1 });
+  }
+
+  if (leftLM && rightLM) {
+    const lc = pinchCenter(leftLM);
+    const rc = pinchCenter(rightLM);
+
+    // Viewfinder
+    const { fcx, fcy, fr } = drawViewfinder(lc, rc, W, H, lPinch, rPinch);
+
+    // Draw pinch dots
+    // (draw after viewfinder so they're on top)
+    if (lPinch) {
+      oc.save();
+      oc.beginPath();
+      oc.arc(lc.x * W, lc.y * H, 14, 0, Math.PI * 2);
+      oc.strokeStyle = 'rgba(200,255,0,0.7)';
+      oc.lineWidth = 1.5;
+      oc.shadowColor = 'rgba(200,255,0,0.5)';
+      oc.shadowBlur = 8;
+      oc.stroke();
+      oc.restore();
+      oc.beginPath();
+      oc.arc(leftLM[4].x*W, leftLM[4].y*H, 5, 0, Math.PI*2);
+      oc.fillStyle = 'rgba(200,255,0,1)'; oc.fill();
+      oc.beginPath();
+      oc.arc(leftLM[8].x*W, leftLM[8].y*H, 5, 0, Math.PI*2);
+      oc.fill();
+    } else {
+      oc.beginPath();
+      oc.arc(lc.x*W, lc.y*H, 12, 0, Math.PI*2);
+      oc.strokeStyle = 'rgba(255,255,255,0.4)'; oc.lineWidth = 1.2; oc.stroke();
+      oc.beginPath(); oc.arc(leftLM[4].x*W, leftLM[4].y*H, 4, 0, Math.PI*2); oc.fillStyle='rgba(255,255,255,0.6)'; oc.fill();
+      oc.beginPath(); oc.arc(leftLM[8].x*W, leftLM[8].y*H, 4, 0, Math.PI*2); oc.fill();
+    }
+    if (rPinch) {
+      oc.save();
+      oc.beginPath();
+      oc.arc(rc.x * W, rc.y * H, 14, 0, Math.PI * 2);
+      oc.strokeStyle = 'rgba(200,255,0,0.7)';
+      oc.lineWidth = 1.5;
+      oc.shadowColor = 'rgba(200,255,0,0.5)';
+      oc.shadowBlur = 8;
+      oc.stroke();
+      oc.restore();
+      oc.beginPath(); oc.arc(rightLM[4].x*W, rightLM[4].y*H, 5, 0, Math.PI*2); oc.fillStyle='rgba(200,255,0,1)'; oc.fill();
+      oc.beginPath(); oc.arc(rightLM[8].x*W, rightLM[8].y*H, 5, 0, Math.PI*2); oc.fill();
+    } else {
+      oc.beginPath();
+      oc.arc(rc.x*W, rc.y*H, 12, 0, Math.PI*2);
+      oc.strokeStyle = 'rgba(255,255,255,0.4)'; oc.lineWidth = 1.2; oc.stroke();
+      oc.beginPath(); oc.arc(rightLM[4].x*W, rightLM[4].y*H, 4, 0, Math.PI*2); oc.fillStyle='rgba(255,255,255,0.6)'; oc.fill();
+      oc.beginPath(); oc.arc(rightLM[8].x*W, rightLM[8].y*H, 4, 0, Math.PI*2); oc.fill();
+    }
+
+    // Trigger when both pinch and frame is big enough
+    const frameR_norm = fr / Math.min(W, H);
+    if (!counting && lPinch && rPinch && frameR_norm > MIN_FRAME_R) {
+      startCountdown({ fcx, fcy, fr });
+    } else if (!counting) {
+      if (lPinch && rPinch) setStatus('cnt', '保持手勢不動…');
+      else setStatus('seek', '偵測到雙手 · 兩手同時捏合');
+    }
+
+  } else {
+    // Only one hand or no valid pair
+    if (!counting) setStatus('seek', '需要雙手 · 各自捏合拇指+食指');
+    // Draw whatever hand we have
+    if (leftLM) {
+      oc.beginPath(); oc.arc(leftLM[4].x*W, leftLM[4].y*H, 5, 0, Math.PI*2); oc.fillStyle='rgba(255,255,255,0.5)'; oc.fill();
+      oc.beginPath(); oc.arc(leftLM[8].x*W, leftLM[8].y*H, 5, 0, Math.PI*2); oc.fill();
+    }
+    if (rightLM) {
+      oc.beginPath(); oc.arc(rightLM[4].x*W, rightLM[4].y*H, 5, 0, Math.PI*2); oc.fillStyle='rgba(255,255,255,0.5)'; oc.fill();
+      oc.beginPath(); oc.arc(rightLM[8].x*W, rightLM[8].y*H, 5, 0, Math.PI*2); oc.fill();
+    }
+  }
+});
+
+// ── Start camera ──────────────────────────────────────────
+(async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: 1280, height: 720, facingMode: 'user' }
+    });
+    videoEl.srcObject = stream;
+    await new Promise(r => videoEl.onloadedmetadata = r);
+    videoEl.play();
+    videoEl.style.opacity = '1';
+    syncSize();
+    setStatus('ok', '手勢相機就緒 · 舉起雙手');
+
+    const camera = new Camera(videoEl, {
+      onFrame: async () => { await hands.send({ image: videoEl }); },
+      width: 1280, height: 720
+    });
+    camera.start();
+  } catch (e) {
+    setStatus('', '無法存取鏡頭：' + e.message);
+  }
+})();
+</script>
+</body>
+</html>

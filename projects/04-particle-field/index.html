@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>粒子場域 — 視覺實驗室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #050508;
+    --surface: #0d0d14;
+    --border: rgba(255,255,255,0.07);
+    --accent: #c8ff00;
+    --accent2: #ff3cac;
+    --text: #e8e8f0;
+    --muted: rgba(232,232,240,0.35);
+    --panel-w: 280px;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    overflow: hidden;
+  }
+
+  /* ── LAYOUT ── */
+  #app {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  /* ── LEFT PANEL ── */
+  #panel {
+    width: var(--panel-w);
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 20px;
+    gap: 28px;
+    overflow-y: auto;
+    z-index: 10;
+  }
+
+  #panel::-webkit-scrollbar { width: 3px; }
+  #panel::-webkit-scrollbar-track { background: transparent; }
+  #panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .logo span { color: var(--muted); font-weight: 400; }
+
+  /* Upload zone */
+  #upload-zone {
+    border: 1px dashed rgba(200,255,0,0.3);
+    border-radius: 4px;
+    padding: 24px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  #upload-zone:hover, #upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(200,255,0,0.04);
+  }
+  #upload-zone input[type=file] {
+    position: absolute; inset: 0;
+    opacity: 0; cursor: pointer;
+    width: 100%; height: 100%;
+  }
+  .upload-icon {
+    font-size: 28px;
+    margin-bottom: 8px;
+    opacity: 0.6;
+  }
+  .upload-label {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .upload-label strong {
+    display: block;
+    color: var(--text);
+    font-size: 11px;
+    margin-bottom: 4px;
+    letter-spacing: 0.1em;
+  }
+
+  #thumb {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 3px;
+    display: none;
+    border: 1px solid var(--border);
+  }
+
+  /* Controls */
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .ctrl {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .ctrl-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ctrl-name {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .ctrl-val {
+    font-size: 10px;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    min-width: 30px;
+    text-align: right;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 2px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 1px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    transition: transform 0.15s;
+    box-shadow: 0 0 8px rgba(200,255,0,0.5);
+  }
+  input[type=range]::-webkit-slider-thumb:hover {
+    transform: scale(1.3);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    border: none;
+  }
+
+  /* Color mode buttons */
+  .mode-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .mode-btn {
+    padding: 7px 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-btn:hover { border-color: var(--text); color: var(--text); }
+  .mode-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+
+  /* Action buttons */
+  .action-btn {
+    width: 100%;
+    padding: 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: all 0.15s;
+    border: none;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+  .btn-primary:hover { background: #d4ff1a; box-shadow: 0 0 20px rgba(200,255,0,0.3); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    margin-top: 6px;
+  }
+  .btn-secondary:hover { border-color: var(--text); color: var(--text); }
+
+  /* Status */
+  #status {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  #status span { color: var(--accent); }
+
+  /* ── CANVAS AREA ── */
+  #canvas-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  canvas#c {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+
+  /* Overlay when no image */
+  #empty-state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    pointer-events: none;
+  }
+  .empty-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 4vw, 60px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: rgba(255,255,255,0.04);
+    text-transform: uppercase;
+    text-align: center;
+    line-height: 1;
+  }
+  .empty-sub {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: rgba(255,255,255,0.08);
+    text-transform: uppercase;
+  }
+
+  /* Corner info */
+  .corner-info {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: rgba(255,255,255,0.15);
+    text-align: right;
+    pointer-events: none;
+    line-height: 1.8;
+  }
+  .corner-info span { color: rgba(200,255,0,0.4); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- LEFT PANEL -->
+  <div id="panel">
+    <div class="logo">粒子<span> /</span>場域</div>
+
+    <!-- Upload -->
+    <div>
+      <div class="section-label">來源圖片</div>
+      <div id="upload-zone">
+        <input type="file" id="file-input" accept="image/*">
+        <div class="upload-icon">⬡</div>
+        <div class="upload-label">
+          <strong>拖曳圖片至此</strong>
+          或點擊選擇檔案
+        </div>
+      </div>
+      <img id="thumb" alt="預覽">
+    </div>
+
+    <!-- Particle Controls -->
+    <div>
+      <div class="section-label">粒子設定</div>
+
+      <div class="ctrl">
+        <div class="ctrl-row">
+          <span class="ctrl-name">密度</span>
+          <span class="ctrl-val" id="val-density">4</span>
+        </div>
+        <input type="range" id="sl-density" min="2" max="10" value="4" step="1">
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-row">
+          <span class="ctrl-name">大小</span>
+          <span class="ctrl-val" id="val-size">1.5</span>
+        </div>
+        <input type="range" id="sl-size" min="0.5" max="4" value="1.5" step="0.1">
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-row">
+          <span class="ctrl-name">亂流強度</span>
+          <span class="ctrl-val" id="val-turb">0.8</span>
+        </div>
+        <input type="range" id="sl-turb" min="0" max="3" value="0.8" step="0.05">
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-row">
+          <span class="ctrl-name">流動速度</span>
+          <span class="ctrl-val" id="val-speed">0.6</span>
+        </div>
+        <input type="range" id="sl-speed" min="0.1" max="3" value="0.6" step="0.05">
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-row">
+          <span class="ctrl-name">回歸力道</span>
+          <span class="ctrl-val" id="val-force">0.05</span>
+        </div>
+        <input type="range" id="sl-force" min="0.01" max="0.2" value="0.05" step="0.005">
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-row">
+          <span class="ctrl-name">滑鼠範圍</span>
+          <span class="ctrl-val" id="val-radius">80</span>
+        </div>
+        <input type="range" id="sl-radius" min="20" max="200" value="80" step="5">
+      </div>
+    </div>
+
+    <!-- Color Mode -->
+    <div>
+      <div class="section-label">色彩模式</div>
+      <div class="mode-btns">
+        <button class="mode-btn active" data-mode="original">原色</button>
+        <button class="mode-btn" data-mode="neon">霓虹</button>
+        <button class="mode-btn" data-mode="mono">黑白</button>
+        <button class="mode-btn" data-mode="thermal">熱成像</button>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div>
+      <button class="action-btn btn-primary" id="btn-rebuild">↺ 重新生成</button>
+      <button class="action-btn btn-secondary" id="btn-explode">⊕ 爆炸</button>
+      <button class="action-btn btn-secondary" id="btn-reset">↩ 還原預設值</button>
+      <button class="action-btn btn-secondary" id="btn-save">↓ 儲存畫面</button>
+      <a href="/index.html" class="action-btn btn-secondary" style="display:block;text-align:center;text-decoration:none;margin-top:6px;padding:10px;font-size:10px;letter-spacing:0.15em;color:rgba(232,232,240,0.35);border:1px solid rgba(255,255,255,0.07);border-radius:3px;">← 返回首頁</a>
+    </div>
+
+    <!-- Status -->
+    <div id="status">
+      粒子數量：<span id="stat-count">—</span><br>
+      更新率：<span id="stat-fps">—</span> FPS
+    </div>
+  </div>
+
+  <!-- CANVAS -->
+  <div id="canvas-wrap">
+    <div id="empty-state">
+      <div class="empty-title">上傳<br>圖片</div>
+      <div class="empty-sub">→ 使用左側控制面板</div>
+    </div>
+    <canvas id="c"></canvas>
+    <div class="corner-info">
+      粒子場域 <span>v1.0</span><br>
+      移動滑鼠與粒子互動
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────
+const cfg = {
+  density: 4,
+  size: 1.5,
+  turb: 0.8,
+  speed: 0.6,
+  force: 0.05,
+  radius: 80,
+  colorMode: 'original',
+};
+
+// ── STATE ────────────────────────────────────────────────
+let particles = [];
+let imgData = null;
+let originalImg = null;
+let animId = null;
+let mouse = { x: -999, y: -999 };
+let fpsArr = [], lastTime = performance.now(), fpsDisplay = 0;
+let exploding = false;
+
+// ── CANVAS SETUP ─────────────────────────────────────────
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('canvas-wrap');
+
+function resize() {
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+  if (originalImg) buildParticles();
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ── PARTICLE CLASS ───────────────────────────────────────
+class Particle {
+  constructor(ox, oy, color) {
+    this.ox = ox; // origin x
+    this.oy = oy; // origin y
+    this.x = Math.random() * canvas.width;
+    this.y = Math.random() * canvas.height;
+    this.vx = 0; this.vy = 0;
+    this.color = color;
+    this.noise1 = Math.random() * 1000;
+    this.noise2 = Math.random() * 1000;
+  }
+
+  update(t) {
+    const dx = mouse.x - this.x;
+    const dy = mouse.y - this.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const r = cfg.radius;
+
+    if (dist < r) {
+      const angle = Math.atan2(dy, dx);
+      const push = (r - dist) / r;
+      this.vx -= Math.cos(angle) * push * 5;
+      this.vy -= Math.sin(angle) * push * 5;
+    }
+
+    // Perlin-like noise flow
+    const nx = Math.sin(this.x * 0.005 + t * cfg.speed * 0.3 + this.noise1) * cfg.turb;
+    const ny = Math.cos(this.y * 0.005 + t * cfg.speed * 0.25 + this.noise2) * cfg.turb;
+    this.vx += nx * 0.15;
+    this.vy += ny * 0.15;
+
+    // Return to origin
+    this.vx += (this.ox - this.x) * cfg.force;
+    this.vy += (this.oy - this.y) * cfg.force;
+
+    // Damping
+    this.vx *= 0.92;
+    this.vy *= 0.92;
+
+    this.x += this.vx;
+    this.y += this.vy;
+  }
+
+  draw() {
+    ctx.fillStyle = this.color;
+    ctx.fillRect(this.x - cfg.size / 2, this.y - cfg.size / 2, cfg.size, cfg.size);
+  }
+}
+
+// ── COLOR PROCESSING ─────────────────────────────────────
+function processColor(r, g, b, a) {
+  if (a < 20) return null;
+  switch (cfg.colorMode) {
+    case 'original':
+      return `rgba(${r},${g},${b},${a / 255})`;
+    case 'neon': {
+      const mx = Math.max(r, g, b);
+      if (mx === r) return `rgba(255,${Math.floor(g * 0.3)},${Math.floor(b * 0.3)},${a / 255})`;
+      if (mx === g) return `rgba(${Math.floor(r * 0.3)},255,${Math.floor(b * 0.3)},${a / 255})`;
+      return `rgba(${Math.floor(r * 0.3)},${Math.floor(g * 0.3)},255,${a / 255})`;
+    }
+    case 'mono': {
+      const lum = Math.floor(0.299 * r + 0.587 * g + 0.114 * b);
+      return `rgba(${lum},${lum},${lum},${a / 255})`;
+    }
+    case 'thermal': {
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      if (lum < 0.33) return `rgba(0,0,${Math.floor(lum * 3 * 255)},${a / 255})`;
+      if (lum < 0.66) return `rgba(255,${Math.floor((lum - 0.33) * 3 * 255)},0,${a / 255})`;
+      return `rgba(255,255,${Math.floor((lum - 0.66) * 3 * 255)},${a / 255})`;
+    }
+  }
+  return `rgba(${r},${g},${b},1)`;
+}
+
+// ── BUILD PARTICLES ──────────────────────────────────────
+function buildParticles() {
+  if (!originalImg) return;
+  document.getElementById('empty-state').style.display = 'none';
+
+  // Offscreen canvas to sample pixels
+  const offscreen = document.createElement('canvas');
+  const step = cfg.density;
+
+  // Scale image to fit canvas
+  const scale = Math.min(canvas.width / originalImg.width, canvas.height / originalImg.height) * 0.92;
+  const iw = Math.floor(originalImg.width * scale);
+  const ih = Math.floor(originalImg.height * scale);
+  const ox0 = Math.floor((canvas.width - iw) / 2);
+  const oy0 = Math.floor((canvas.height - ih) / 2);
+
+  offscreen.width = iw;
+  offscreen.height = ih;
+  const octx = offscreen.getContext('2d');
+  octx.drawImage(originalImg, 0, 0, iw, ih);
+  imgData = octx.getImageData(0, 0, iw, ih);
+
+  particles = [];
+  for (let y = 0; y < ih; y += step) {
+    for (let x = 0; x < iw; x += step) {
+      const idx = (y * iw + x) * 4;
+      const r = imgData.data[idx];
+      const g = imgData.data[idx + 1];
+      const b = imgData.data[idx + 2];
+      const a = imgData.data[idx + 3];
+      const color = processColor(r, g, b, a);
+      if (color) {
+        particles.push(new Particle(ox0 + x, oy0 + y, color));
+      }
+    }
+  }
+
+  document.getElementById('stat-count').textContent = particles.length.toLocaleString();
+}
+
+// ── ANIMATION LOOP ───────────────────────────────────────
+let t = 0;
+function loop() {
+  animId = requestAnimationFrame(loop);
+  t += 0.01;
+
+  // FPS
+  const now = performance.now();
+  const dt = now - lastTime;
+  lastTime = now;
+  fpsArr.push(1000 / dt);
+  if (fpsArr.length > 30) fpsArr.shift();
+  fpsDisplay = Math.round(fpsArr.reduce((a, b) => a + b, 0) / fpsArr.length);
+  if (Math.round(t * 10) % 10 === 0)
+    document.getElementById('stat-fps').textContent = fpsDisplay;
+
+  ctx.fillStyle = 'rgba(5,5,8,0.18)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  for (const p of particles) {
+    p.update(t);
+    p.draw();
+  }
+}
+loop();
+
+// ── FILE UPLOAD ──────────────────────────────────────────
+function loadImage(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      originalImg = img;
+      const thumb = document.getElementById('thumb');
+      thumb.src = e.target.result;
+      thumb.style.display = 'block';
+      document.querySelector('#upload-zone .upload-icon').textContent = '✓';
+      document.querySelector('.upload-label strong').textContent = file.name.length > 20
+        ? file.name.slice(0, 18) + '…' : file.name;
+      buildParticles();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById('file-input').addEventListener('change', (e) => {
+  loadImage(e.target.files[0]);
+});
+
+const zone = document.getElementById('upload-zone');
+zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  zone.classList.remove('drag-over');
+  loadImage(e.dataTransfer.files[0]);
+});
+
+// ── MOUSE ─────────────────────────────────────────────────
+canvas.addEventListener('mousemove', (e) => {
+  const r = canvas.getBoundingClientRect();
+  mouse.x = (e.clientX - r.left) * (canvas.width / r.width);
+  mouse.y = (e.clientY - r.top) * (canvas.height / r.height);
+});
+canvas.addEventListener('mouseleave', () => { mouse.x = -999; mouse.y = -999; });
+
+// ── CONTROLS ─────────────────────────────────────────────
+function bindSlider(id, key, valId) {
+  const sl = document.getElementById(id);
+  sl.addEventListener('input', () => {
+    cfg[key] = parseFloat(sl.value);
+    document.getElementById(valId).textContent = sl.value;
+  });
+}
+bindSlider('sl-density', 'density', 'val-density');
+bindSlider('sl-size',    'size',    'val-size');
+bindSlider('sl-turb',    'turb',    'val-turb');
+bindSlider('sl-speed',   'speed',   'val-speed');
+bindSlider('sl-force',   'force',   'val-force');
+bindSlider('sl-radius',  'radius',  'val-radius');
+
+// Density rebuild on release
+document.getElementById('sl-density').addEventListener('change', buildParticles);
+
+// Color mode
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    cfg.colorMode = btn.dataset.mode;
+    buildParticles();
+  });
+});
+
+// Rebuild
+document.getElementById('btn-rebuild').addEventListener('click', buildParticles);
+
+// Explode
+document.getElementById('btn-explode').addEventListener('click', () => {
+  for (const p of particles) {
+    p.vx += (Math.random() - 0.5) * 30;
+    p.vy += (Math.random() - 0.5) * 30;
+  }
+});
+
+// Save
+document.getElementById('btn-save').addEventListener('click', () => {
+  // Render one clean frame first
+  const tmp = document.createElement('canvas');
+  tmp.width = canvas.width; tmp.height = canvas.height;
+  const tc = tmp.getContext('2d');
+  tc.fillStyle = '#050508';
+  tc.fillRect(0, 0, tmp.width, tmp.height);
+  for (const p of particles) {
+    tc.fillStyle = p.color;
+    tc.fillRect(p.x - cfg.size / 2, p.y - cfg.size / 2, cfg.size, cfg.size);
+  }
+  const a = document.createElement('a');
+  a.download = 'particle-field.png';
+  a.href = tmp.toDataURL('image/png');
+  a.click();
+});
+
+// Reset
+const defaults = { density: 4, size: 1.5, turb: 0.8, speed: 0.6, force: 0.05, radius: 80 };
+document.getElementById('btn-reset').addEventListener('click', () => {
+  Object.assign(cfg, defaults);
+  document.getElementById('sl-density').value = defaults.density;
+  document.getElementById('sl-size').value = defaults.size;
+  document.getElementById('sl-turb').value = defaults.turb;
+  document.getElementById('sl-speed').value = defaults.speed;
+  document.getElementById('sl-force').value = defaults.force;
+  document.getElementById('sl-radius').value = defaults.radius;
+  document.getElementById('val-density').textContent = defaults.density;
+  document.getElementById('val-size').textContent = defaults.size;
+  document.getElementById('val-turb').textContent = defaults.turb;
+  document.getElementById('val-speed').textContent = defaults.speed;
+  document.getElementById('val-force').textContent = defaults.force;
+  document.getElementById('val-radius').textContent = defaults.radius;
+  buildParticles();
+});
+
+// Keyboard shortcut: E = explode, R = rebuild, Space = clear
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'e' || e.key === 'E') document.getElementById('btn-explode').click();
+  if (e.key === 'r' || e.key === 'R') buildParticles();
+});
+</script>
+</body>
+</html>
